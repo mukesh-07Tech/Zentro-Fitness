@@ -1,0 +1,4 @@
+project_id = "forge-fitness"
+
+[functions.notify-dispatch]
+verify_jwt = false   # protected by the x-cron-secret header instead

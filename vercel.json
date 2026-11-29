@@ -1,0 +1,49 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/login",
+      "destination": "/app/#/login",
+      "permanent": false
+    },
+    {
+      "source": "/register/gym",
+      "destination": "/app/#/register/gym",
+      "permanent": false
+    },
+    {
+      "source": "/gym/signup",
+      "destination": "/app/#/register/gym",
+      "permanent": false
+    },
+    {
+      "source": "/signup",
+      "destination": "/app/#/register/gym",
+      "permanent": false
+    },
+    {
+      "source": "/get-started",
+      "destination": "/app/#/register/gym",
+      "permanent": false
+    },
+    {
+      "source": "/pricing",
+      "destination": "/app/#/pricing",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/app",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/app/:path*",
+      "destination": "/app/index.html"
+    }
+  ]
+}
