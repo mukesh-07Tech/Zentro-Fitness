@@ -4,7 +4,36 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <script src="/runtime-config.js"></script>
+    <script src="/runtime-config.js">
+        // Scroll reveal animation (IntersectionObserver)
+        const io = new IntersectionObserver(es => es.forEach(x => {
+            const t = x.target;
+            if (x.isIntersecting) {
+                t.classList.add("in");
+            } else {
+                t.classList.remove("in");
+                t.dataset.d = x.boundingClientRect.top < 0 ? "u" : "d";
+            }
+        }), { rootMargin: "-4% 0px -4% 0px", threshold: 0.05 });
+
+        const rv = () => {
+            const targets = document.querySelectorAll(
+                "section .wrap, .feature-card, .role-card, .step-card, .pricing-card, .faq-item, .hero-grid, .saas-metrics > div"
+            );
+            targets.forEach(el => {
+                if (el.classList.contains("rv")) return;
+                el.classList.add("rv");
+                if (!el.matches("section .wrap")) {
+                    const idx = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+                    el.style.transitionDelay = (idx % 4) * 70 + "ms";
+                }
+                io.observe(el);
+            });
+        };
+
+        new MutationObserver(rv).observe(document.body, { childList: true, subtree: true });
+        rv();
+    </script>
     <title>ZENTRO FITNESS — Complete Gym Management SaaS Platform</title>
     <meta name="description"
         content="ZENTRO FITNESS is the all-in-one multi-gym management SaaS platform for fitness centers, gym chains, trainers, and studios. One Platform. Every Gym. Complete Control.">
@@ -657,98 +686,7 @@
             flex-shrink: 0
         }
 
-        /* Architecture Section (Section 6) */
-        .arch-box {
-            background: var(--bg2);
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 44px 36px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            align-items: center
-        }
-
-        .arch-diagram {
-            background: var(--bg);
-            border: 1px solid var(--line-light);
-            border-radius: 8px;
-            padding: 24px;
-            font-family: monospace;
-            font-size: .85rem;
-            color: var(--mut)
-        }
-
-        .arch-tier {
-            background: var(--bg2);
-            border: 1px solid var(--line);
-            padding: 12px 16px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            color: var(--fg);
-            display: flex;
-            justify-content: space-between;
-            align-items: center
-        }
-
-        .arch-tier.active {
-            border-color: var(--acc);
-            background: var(--acc-dim);
-            color: var(--acc)
-        }
-
-        /* Product Preview Interactive Tabs (Section 8) */
-        .tabs-nav {
-            display: flex;
-            gap: 8px;
-            border-bottom: 1px solid var(--line);
-            margin-bottom: 32px;
-            overflow-x: auto;
-            padding-bottom: 4px
-        }
-
-        .tab-btn {
-            padding: 12px 24px;
-            font-size: .85rem;
-            font-family: "Montserrat", sans-serif;
-            text-transform: uppercase;
-            letter-spacing: .1em;
-            color: var(--mut);
-            border-bottom: 2px solid transparent;
-            font-weight: 700;
-            transition: all .2s;
-            white-space: nowrap
-        }
-
-        .tab-btn:hover {
-            color: var(--fg)
-        }
-
-        .tab-btn.active {
-            color: var(--acc);
-            border-bottom-color: var(--acc)
-        }
-
-        .tab-pane {
-            display: none
-        }
-
-        .tab-pane.active {
-            display: block;
-            animation: fadeIn .3s ease
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(6px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+        
 
         .preview-window {
             background: var(--bg2);
@@ -1139,68 +1077,253 @@
             opacity: 1
         }
 
-        /* Mobile drawer */
-        @media (max-width: 1024px) {
+        /* Scroll Reveal Animation */
+        .rv {
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity .4s ease, transform .4s ease;
+        }
 
+        .rv.in {
+            opacity: 1;
+            transform: none;
+        }
+
+        @media(prefers-reduced-motion:no-preference) {
+            .rv {
+                transform: translateY(28px);
+                transition: opacity .5s cubic-bezier(0.16, 1, 0.3, 1), transform .5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+
+            .rv[data-d=u]:not(.in) {
+                transform: translateY(-28px);
+            }
+        }
+
+        
+
+        .nav-drawer-actions {
+            display: none;
+        }
+
+        /* Mobile drawer and comprehensive responsive fixes */
+        @media (max-width: 1024px) {
             .hero-grid,
-            .cta-split,
-            .arch-box {
-                grid-template-columns: 1fr
+            .cta-split {
+                grid-template-columns: 1fr;
             }
 
             .roles-grid,
             .pricing-grid {
-                grid-template-columns: repeat(2, 1fr)
+                grid-template-columns: repeat(2, 1fr);
             }
 
             .steps-row {
-                grid-template-columns: repeat(2, 1fr)
+                grid-template-columns: repeat(2, 1fr);
             }
 
             .footer-grid {
-                grid-template-columns: repeat(2, 1fr)
+                grid-template-columns: repeat(2, 1fr);
             }
 
             .saas-metrics {
-                grid-template-columns: repeat(2, 1fr)
+                grid-template-columns: repeat(2, 1fr);
             }
         }
 
         @media (max-width: 768px) {
+            html, body {
+                overflow-x: hidden;
+                max-width: 100vw;
+                width: 100%;
+            }
+
+            .wrap {
+                padding: 0 16px;
+            }
+
+            header .wrap {
+                height: 60px;
+                padding: 0 14px;
+                gap: 8px;
+            }
+
+            .logo-img {
+                max-width: 145px;
+                max-height: 28px;
+                height: auto;
+            }
+
+            .nav-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .nav-actions .btn:not(.p) {
+                display: none; /* Hide desktop Sign In button to prevent header blowout */
+            }
+
+            .nav-actions .btn.sm.p {
+                padding: 7px 12px;
+                font-size: 0.75rem;
+                white-space: nowrap;
+            }
+
+            #burger {
+                display: flex;
+                width: 36px;
+                height: 36px;
+                padding: 7px;
+            }
+
             nav {
                 position: fixed;
-                top: 74px;
+                top: 60px;
                 left: 0;
                 right: 0;
                 background: #111210;
                 flex-direction: column;
-                padding: 32px 24px;
-                gap: 20px;
+                padding: 24px 20px;
+                gap: 16px;
                 border-bottom: 1px solid var(--line);
-                display: none
+                display: none;
+                max-height: calc(100vh - 60px);
+                overflow-y: auto;
+                z-index: 999;
             }
 
             nav.open {
-                display: flex
+                display: flex;
             }
 
-            #burger {
-                display: flex
+            .nav-drawer-actions {
+                display: flex !important;
+                flex-direction: column;
+                gap: 10px;
+                margin-top: 12px;
+                padding-top: 16px;
+                border-top: 1px solid var(--line);
+                width: 100%;
+            }
+
+            .nav-drawer-actions .btn {
+                width: 100%;
+                text-align: center;
+                justify-content: center;
+                display: flex;
+            }
+
+            #hero {
+                padding: 85px 0 45px;
+                min-height: auto;
+            }
+
+            .hero-grid {
+                gap: 28px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
             }
 
             .roles-grid,
             .pricing-grid,
             .steps-row,
             .footer-grid {
-                grid-template-columns: 1fr
+                grid-template-columns: 1fr;
             }
 
             .saas-metrics {
-                grid-template-columns: 1fr
+                grid-template-columns: 1fr;
             }
 
             .form-row {
-                grid-template-columns: 1fr
+                grid-template-columns: 1fr;
+            }
+
+            .pricing-toggle-wrap {
+                flex-direction: column;
+                gap: 12px;
+                align-items: center;
+            }
+
+            .pricing-toggle {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .toggle-btn {
+                flex: 1;
+                padding: 8px 10px;
+                font-size: 0.75rem;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .wrap {
+                padding: 0 14px;
+            }
+
+            .logo-img {
+                max-width: 125px;
+            }
+
+            h1 {
+                font-size: 2.1rem;
+                line-height: 1.1;
+            }
+
+            h2 {
+                font-size: 1.65rem;
+                line-height: 1.15;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+                width: 100%;
+                gap: 10px;
+            }
+
+            .hero-actions .btn {
+                width: 100%;
+                text-align: center;
+                justify-content: center;
+            }
+
+            .hero-badges {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .mockup-body {
+                padding: 12px;
+                gap: 12px;
+            }
+
+            .mockup-stats-grid {
+                gap: 8px;
+            }
+
+            .mockup-stat {
+                padding: 10px;
+            }
+
+            .mockup-stat b {
+                font-size: 1.3rem;
+            }
+
+            .feature-card,
+            .role-card,
+            .step-card,
+            .pricing-card {
+                padding: 20px 16px;
+            }
+
+            .contact-form {
+                padding: 20px 16px;
             }
         }
     </style>
@@ -1213,15 +1336,21 @@
             <a class="logo-wrap" href="#hero">
                 <img src="/logo.png" alt="ZENTRO FITNESS" class="logo-img">
             </a>
-            <nav id="nav">
+                        <nav id="nav">
                 <a href="#hero">Home</a>
                 <a href="#solutions">Solutions</a>
                 <a href="#features">Features</a>
+                <a href="#roles">Portals</a>
+                <a href="#zentro-hq">ZENTRO HQ</a>
                 <a href="#how-it-works">How It Works</a>
                 <a href="#pricing">Pricing</a>
                 <a href="#about">About</a>
                 <a href="#faq">FAQ</a>
                 <a href="#contact">Contact</a>
+                <div class="nav-drawer-actions">
+                    <a href="/app/#/login" class="btn sm">Sign In</a>
+                    <a href="/app/#/register/gym" class="btn sm p">Get Started</a>
+                </div>
             </nav>
             <div class="nav-actions">
                 <a href="/app/#/login" class="btn sm">Sign In</a>
@@ -1669,59 +1798,6 @@
             </div>
         </section>
 
-        <!-- SECTION 6 – MULTI-GYM ARCHITECTURE -->
-        <section id="architecture">
-            <div class="wrap">
-                <div class="arch-box">
-                    <div>
-                        <span class="eyebrow">Enterprise SaaS Architecture</span>
-                        <h2>TRUE TENANT ISOLATION. ZERO DATA LEAKAGE.</h2>
-                        <p class="lead" style="margin-bottom:24px;">ZENTRO FITNESS is engineered on Postgres with
-                            cryptographically enforced Row Level Security. Even though multiple gym businesses run on
-                            one centralized cloud platform, every tenant's data is isolated.</p>
-                        <div class="hero-badges" style="flex-direction:column; gap:12px;">
-                            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.5">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg> Immutable server-derived gym_id binding</span>
-                            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.5">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg> Feature entitlement service checking plan limits</span>
-                            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.5">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg> Append-only subscription and audit ledger</span>
-                        </div>
-                    </div>
-
-                    <div class="arch-diagram">
-                        <div class="arch-tier active">
-                            <span>🛡️ ZENTRO Gateway (JWT Auth + RLS)</span>
-                            <small>Platform Guard</small>
-                        </div>
-                        <div style="text-align:center; padding:6px 0; color:var(--acc);">↓↓ Encrypted Scoped Tokens ↓↓
-                        </div>
-                        <div class="arch-tier">
-                            <span>🏢 Tenant 1 · Iron Pulse Gym</span>
-                            <small>Isolated RLS</small>
-                        </div>
-                        <div class="arch-tier">
-                            <span>🏢 Tenant 2 · Apex Fitness Studio</span>
-                            <small>Isolated RLS</small>
-                        </div>
-                        <div class="arch-tier">
-                            <span>🏢 Tenant 3 · True Form Training</span>
-                            <small>Isolated RLS</small>
-                        </div>
-                        <div style="font-size:.72rem; color:var(--mut); margin-top:14px; text-align:center;">
-                            PostgreSQL Row Level Security · Multi-Region Backups · 99.9% Cloud SLA
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <!-- SECTION 7 – PLATFORM OWNER / ZENTRO HQ -->
         <section id="zentro-hq">
             <div class="wrap">
@@ -1769,135 +1845,6 @@
                         <h3>Platform Revenue Ledger</h3>
                         <p>Real-time visibility into SaaS subscriptions, offline cash payments, refund tracking, and
                             gateway webhook idempotency audits.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 8 – INTERACTIVE PRODUCT UI SHOWCASE -->
-        <section id="showcase">
-            <div class="wrap">
-                <span class="eyebrow">Product Experience</span>
-                <h2>EXPLORE THE ZENTRO FITNESS SUITE</h2>
-                <p class="lead">Click through the interfaces to preview how administrators, coaches, members, and
-                    platform owners experience ZENTRO FITNESS every day.</p>
-
-                <div class="tabs-nav">
-                    <button class="tab-btn active" data-tab="admin">Gym Admin Dashboard</button>
-                    <button class="tab-btn" data-tab="trainer">Trainer Workspace</button>
-                    <button class="tab-btn" data-tab="client">Member Self-Service</button>
-                    <button class="tab-btn" data-tab="hq">ZENTRO HQ Command</button>
-                </div>
-
-                <div class="preview-window">
-                    <!-- Tab 1: Admin -->
-                    <div class="tab-pane active" id="pane-admin">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                            <div>
-                                <span class="eyebrow" style="margin-bottom:4px;">Gym Admin View</span>
-                                <h3>True Form Training · Central Command</h3>
-                            </div>
-                            <span class="status-pill success">Active Plan: Professional</span>
-                        </div>
-                        <div class="saas-metrics" style="margin-top:0; margin-bottom:24px;">
-                            <div><b>342</b><small>Active Members</small></div>
-                            <div><b>₹1,28,500</b><small>Monthly Revenue</small></div>
-                            <div><b>89</b><small>Check-Ins Today</small></div>
-                            <div><b>7</b><small>Personal Trainers</small></div>
-                        </div>
-                        <p class="lead" style="font-size:1rem; margin-bottom:0;">Features fast member filtering, instant
-                            offline payment confirmation, automated Razorpay invoice receipts, and direct QR scanner
-                            check-in validation.</p>
-                    </div>
-
-                    <!-- Tab 2: Trainer -->
-                    <div class="tab-pane" id="pane-trainer">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                            <div>
-                                <span class="eyebrow" style="margin-bottom:4px;">Trainer View</span>
-                                <h3>Coach Marcus · Training Roster</h3>
-                            </div>
-                            <span class="status-pill success">24 Assigned Clients</span>
-                        </div>
-                        <div class="mockup-recent" style="margin-bottom:20px;">
-                            <div class="mockup-row"><b>Client: Anita Sharma</b><span>Target: Hypertrophy Split · Week
-                                    4</span><span class="status-pill success">Workout Logged</span></div>
-                            <div class="mockup-row"><b>Client: Vikram Malhotra</b><span>Target: Fat Loss &
-                                    Conditioning</span><span style="color:var(--mut);">Session Scheduled</span></div>
-                        </div>
-                        <p class="lead" style="font-size:1rem; margin-bottom:0;">Trainers assign exercise routines,
-                            adjust calorie/macro targets, review weight logs, and monitor member consistency with zero
-                            administrative friction.</p>
-                    </div>
-
-                    <!-- Tab 3: Member -->
-                    <div class="tab-pane" id="pane-client">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                            <div>
-                                <span class="eyebrow" style="margin-bottom:4px;">Member Mobile View</span>
-                                <h3>Priya Patel · Member Portal</h3>
-                            </div>
-                            <span class="status-pill success">Valid Till: 24 Dec 2026</span>
-                        </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
-                            <div
-                                style="background:var(--bg3); padding:16px; border-radius:8px; text-align:center; border:1px solid var(--line);">
-                                <span
-                                    style="font-size:.78rem; color:var(--mut); display:block; margin-bottom:8px;">DIGITAL
-                                    QR PASS</span>
-                                <div
-                                    style="display:inline-block; background:#fff; padding:8px; border-radius:6px; margin-bottom:8px;">
-                                    <svg width="70" height="70" viewBox="0 0 24 24" fill="#000">
-                                        <rect x="2" y="2" width="8" height="8" />
-                                        <rect x="14" y="2" width="8" height="8" />
-                                        <rect x="2" y="14" width="8" height="8" />
-                                        <rect x="14" y="14" width="4" height="4" />
-                                        <rect x="18" y="18" width="4" height="4" />
-                                    </svg>
-                                </div>
-                                <small style="display:block; color:var(--acc);">Scan at Gym Turnstile</small>
-                            </div>
-                            <div
-                                style="background:var(--bg3); padding:16px; border-radius:8px; border:1px solid var(--line);">
-                                <span
-                                    style="font-size:.78rem; color:var(--mut); display:block; margin-bottom:8px;">TODAY'S
-                                    TARGET</span>
-                                <b style="font-size:1.1rem; display:block; color:var(--fg);">Chest & Triceps Focus</b>
-                                <small style="color:var(--mut); display:block; margin-top:4px;">5 Exercises · 16 Total
-                                    Sets</small>
-                                <div
-                                    style="margin-top:14px; background:var(--bg); border-radius:12px; height:8px; overflow:hidden;">
-                                    <div style="width:75%; height:100%; background:var(--acc);"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="lead" style="font-size:1rem; margin-bottom:0;">Members self-check-in, view trainer
-                            instructions, log meal macros, track bodyweight progress, and renew their memberships right
-                            from their mobile browser.</p>
-                    </div>
-
-                    <!-- Tab 4: HQ -->
-                    <div class="tab-pane" id="pane-hq">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                            <div>
-                                <span class="eyebrow" style="margin-bottom:4px;">Platform Owner View</span>
-                                <h3>ZENTRO HQ · Global Management</h3>
-                            </div>
-                            <span class="status-pill success">Global SaaS Mode: Active</span>
-                        </div>
-                        <div class="saas-metrics" style="margin-top:0; margin-bottom:24px;">
-                            <div><b>18</b><small>Onboarded Gyms</small></div>
-                            <div><b>₹4,25,000</b><small>Platform SaaS MRR</small></div>
-                            <div><b>4,890</b><small>Total Members</small></div>
-                            <div><b>100%</b><small>Entitlement Health</small></div>
-                        </div>
-                        <p class="lead" style="font-size:1rem; margin-bottom:0;">HQ staff manage the plan catalog,
-                            approve incoming gym applications, broadcast platform announcements, and inspect
-                            tamper-proof audit trails.</p>
                     </div>
                 </div>
             </div>
@@ -2365,7 +2312,7 @@
                     <ul>
                         <li><a href="#features">Features</a></li>
                         <li><a href="#solutions">Solutions</a></li>
-                        <li><a href="#architecture">Architecture</a></li>
+                        <li><a href="#roles">Portals</a></li>
                         <li><a href="#pricing">Pricing Plans</a></li>
                         <li><a href="#zentro-hq">ZENTRO HQ</a></li>
                     </ul>
@@ -2441,15 +2388,7 @@
             $$("#nav a").forEach(a => a.addEventListener("click", () => nav.classList.remove("open")));
         }
 
-        // Product showcase tabs
-        $$(".tab-btn").forEach(btn => {
-            btn.addEventListener("click", () => {
-                $$(".tab-btn").forEach(b => b.classList.remove("active"));
-                $$(".tab-pane").forEach(p => p.classList.remove("active"));
-                btn.classList.add("active");
-                const target = $("#pane-" + btn.dataset.tab);
-                if (target) target.classList.add("active");
-            });
+        
         });
 
         // FAQ accordion
@@ -2588,6 +2527,35 @@
                 }
             });
         }
+    
+        // Scroll reveal animation (IntersectionObserver)
+        const io = new IntersectionObserver(es => es.forEach(x => {
+            const t = x.target;
+            if (x.isIntersecting) {
+                t.classList.add("in");
+            } else {
+                t.classList.remove("in");
+                t.dataset.d = x.boundingClientRect.top < 0 ? "u" : "d";
+            }
+        }), { rootMargin: "-4% 0px -4% 0px", threshold: 0.05 });
+
+        const rv = () => {
+            const targets = document.querySelectorAll(
+                "section .wrap, .feature-card, .role-card, .step-card, .pricing-card, .faq-item, .hero-grid, .saas-metrics > div"
+            );
+            targets.forEach(el => {
+                if (el.classList.contains("rv")) return;
+                el.classList.add("rv");
+                if (!el.matches("section .wrap")) {
+                    const idx = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+                    el.style.transitionDelay = (idx % 4) * 70 + "ms";
+                }
+                io.observe(el);
+            });
+        };
+
+        new MutationObserver(rv).observe(document.body, { childList: true, subtree: true });
+        rv();
     </script>
 </body>
 
