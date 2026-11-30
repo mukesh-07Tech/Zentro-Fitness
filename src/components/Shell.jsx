@@ -45,15 +45,11 @@ export default function Shell({ links, quick }) {
   const gym = tenant?.gym;
   const isPlatform = tenant?.isPlatform;
   const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(() => {
-    try { return localStorage.getItem('forge_sidebar_min') === 'true'; } catch { return false; }
-  });
 
-  const toggleMinimize = () => {
-    const next = !minimized;
-    setMinimized(next);
-    try { localStorage.setItem('forge_sidebar_min', String(next)); } catch { /* ignore */ }
-  };
+  // Clear any old minimized flag so the sidebar stays cleanly locked in expanded view
+  useEffect(() => {
+    try { localStorage.removeItem('forge_sidebar_min'); } catch { /* ignore */ }
+  }, []);
 
   const handleLogoClick = (e) => {
     e.preventDefault();
@@ -62,24 +58,16 @@ export default function Shell({ links, quick }) {
   };
 
   return (
-    <div className={'pw' + (minimized ? ' min' : '')}>
-      <div className={'side' + (open ? ' open' : '') + (minimized ? ' min' : '')}>
+    <div className="pw">
+      <div className={'side' + (open ? ' open' : '')}>
         <div className="side-head">
           <a className="logo" href={`/#${base}`} onClick={handleLogoClick} title="Reload / Dashboard">
-            <img src={minimized ? '/favicon.png' : '/logo.png'} alt="ZENTRO FITNESS" />
+            <img src="/logo.png" alt="ZENTRO FITNESS" />
           </a>
-          <button
-            className="min-btn"
-            onClick={toggleMinimize}
-            title={minimized ? 'Expand sidebar' : 'Minimize sidebar'}
-            aria-label="Toggle sidebar"
-          >
-            {minimized ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
         </div>
 
         {/* Tenant gym branding pill in sidebar */}
-        {!minimized && gym && !isPlatform && (
+        {gym && !isPlatform && (
           <div className="gym-badge-side" title={gym.name}>
             {gym.logo_url ? (
               <img src={gym.logo_url} alt={gym.name} className="gym-badge-logo" />
@@ -99,7 +87,6 @@ export default function Shell({ links, quick }) {
             to={to}
             end={to.split('/').length <= 2}
             onClick={() => setOpen(false)}
-            title={minimized ? label : undefined}
           >
             {Icon && <Icon size={16} />}
             <span className="link-text">{label}</span>
