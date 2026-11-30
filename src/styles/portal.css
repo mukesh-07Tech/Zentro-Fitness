@@ -1347,7 +1347,9 @@ html, body {
   box-sizing: border-box;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -1686,7 +1688,8 @@ html, body {
     gap: 10px;
   }
 
-  .g2, .g3 {
+  .g2,
+  .g3 {
     grid-template-columns: 1fr;
   }
 
@@ -1786,7 +1789,8 @@ html, body {
     min-width: 150px;
   }
 
-  .pghead h1, .pghead h2 {
+  .pghead h1,
+  .pghead h2 {
     font-size: 1.25rem;
   }
 }
@@ -1874,7 +1878,7 @@ html, body {
 
 /* Ensure no horizontal overflow anywhere */
 .pw, .main, .main-content, .side, .mod, .tbl, .filter-bar, .pghead,
-.kpis, .g2, .g3, .fgrid, .plangrid, .box, .authwrap, .authbox {
+.kpis, .g2, .g3, .fgrid, .plangrid, .box, .authwrap {
   max-width: 100%;
   box-sizing: border-box;
 }
