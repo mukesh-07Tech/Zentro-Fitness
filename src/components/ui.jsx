@@ -103,12 +103,12 @@ export const defaultRange = (d = 30) => ({ days: d, from: daysAgoStr(d), to: tod
 export function RangePicker({ value, onChange }) {
   const [custom, setCustom] = useState(false);
   return (
-    <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+    <div className="chips range-picker">
       {[[7, '7 days'], [30, '30 days'], [90, '3 months'], [182, '6 months']].map(([d, l]) => (
-        <button key={d} className="chip" aria-pressed={!custom && value.days === d} onClick={() => { setCustom(false); onChange(defaultRange(d)); }}>{l}</button>))}
-      <button className="chip" aria-pressed={custom} onClick={() => setCustom(true)}>Custom</button>
-      {custom && (<><input type="date" aria-label="From" value={value.from} max={value.to} onChange={(e) => onChange({ ...value, days: null, from: e.target.value })} style={{ width: 'auto' }} />
-        <input type="date" aria-label="To" value={value.to} min={value.from} onChange={(e) => onChange({ ...value, days: null, to: e.target.value })} style={{ width: 'auto' }} /></>)}
+        <button key={d} type="button" className="chip" aria-pressed={!custom && value.days === d} onClick={() => { setCustom(false); onChange(defaultRange(d)); }}>{l}</button>))}
+      <button type="button" className="chip" aria-pressed={custom} onClick={() => setCustom(true)}>Custom</button>
+      {custom && (<div className="range-dates"><input type="date" aria-label="From" value={value.from} max={value.to} onChange={(e) => onChange({ ...value, days: null, from: e.target.value })} />
+        <input type="date" aria-label="To" value={value.to} min={value.from} onChange={(e) => onChange({ ...value, days: null, to: e.target.value })} /></div>)}
     </div>
   );
 }

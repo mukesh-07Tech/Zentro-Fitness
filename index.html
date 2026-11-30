@@ -2383,15 +2383,25 @@
         const burger = $("#burger");
         const nav = $("#nav");
         if (burger && nav) {
-            burger.addEventListener("click", () => {
+            const closeNav = () => {
+                nav.classList.remove("open");
+                burger.setAttribute("aria-expanded", "false");
+            };
+            burger.addEventListener("click", (e) => {
+                e.stopPropagation();
                 const isOpen = nav.classList.toggle("open");
-                burger.setAttribute("aria-expanded", isOpen);
+                burger.setAttribute("aria-expanded", String(isOpen));
             });
-            $$("#nav a").forEach(a => a.addEventListener("click", () => nav.classList.remove("open")));
+            $$("#nav a").forEach(a => a.addEventListener("click", closeNav));
+            document.addEventListener("click", (e) => {
+                if (nav.classList.contains("open") && !nav.contains(e.target) && !burger.contains(e.target)) {
+                    closeNav();
+                }
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && nav.classList.contains("open")) closeNav();
+            });
         }
-
-        
-        });
 
         // FAQ accordion
         $$(".faq-q").forEach(btn => {
