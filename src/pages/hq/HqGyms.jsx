@@ -12,6 +12,7 @@ export default function HqGyms() {
   const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [plan, setPlan] = useState('');
   const [reg, setReg] = useState(false); const [created, setCreated] = useState(null); const [target, setTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const canWrite = useCanWrite('gyms'); const [call, busy] = useRpc(); const toast = useToast();
   const plans = useAsync(() => q(supabase.from('plans').select('id,name,status').neq('status', 'archived').order('display_order')), []);
   const ids = useAsync(() => (plan ? q(supabase.from('subscriptions').select('gym_id').eq('plan_id', plan)).then((r) => r.map((x) => x.gym_id)) : null), [plan]);
@@ -100,9 +101,10 @@ export default function HqGyms() {
         onClose={() => setDeleteTarget(null)}
         title={`Permanently delete ${deleteTarget?.name}?`}
         danger
-        busy={busy}
+        busy={deleteBusy}
         confirmLabel="Delete Gym & All Users"
         onConfirm={async () => {
+          setDeleteBusy(true);
           try {
             await q(supabase.rpc('hq_delete_gym', { p_gym: deleteTarget.id }));
             toast(`Gym ${deleteTarget.name} and all its users have been permanently deleted.`);
@@ -110,6 +112,8 @@ export default function HqGyms() {
             p.reload();
           } catch (e) {
             toast(niceError(e));
+          } finally {
+            setDeleteBusy(false);
           }
         }}
       >
