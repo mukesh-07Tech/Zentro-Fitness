@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
+import { supabase, q, niceError } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTenant } from '../../contexts/TenantContext.jsx';
 import { PasswordInput, Spinner, useToast } from '../../components/ui.jsx';
 
 function Box({ title, children, footer }) {
@@ -14,38 +15,214 @@ function Box({ title, children, footer }) {
 }
 const F = ({ label, ...p }) => (<label>{label}<input {...p} /></label>);
 
-// Email verification: enter the 6-digit code from the email, or open the link in it. Resend is rate limited to once a minute.
-export function VerifyBox({ email: initial, locked }) {
-  const nav = useNavigate(); const toast = useToast();
-  const [email, setEmail] = useState(initial || ''); const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [cool, setCool] = useState(0);
-  useEffect(() => { if (cool <= 0) return undefined; const t = setTimeout(() => setCool(cool - 1), 1000); return () => clearTimeout(t); }, [cool]);
+// Six-digit input with individual boxes, auto-focus, paste support
+function SixDigitInput({ value, onChange, disabled }) {
+  const inputsRef = useRef([]);
+  const digits = (value || '').padEnd(6, ' ').slice(0, 6).split('');
+
+  const handleChange = (e, idx) => {
+    const val = e.target.value.replace(/\D/g, '');
+    if (!val) {
+      const arr = (value || '').split('');
+      arr[idx] = '';
+      onChange(arr.join(''));
+      return;
+    }
+    const char = val.slice(-1);
+    const arr = (value || '').padEnd(6, ' ').split('');
+    arr[idx] = char;
+    const nextVal = arr.join('').trimEnd();
+    onChange(nextVal);
+    if (idx < 5 && char) {
+      inputsRef.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (e, idx) => {
+    if (e.key === 'Backspace' && !digits[idx]?.trim() && idx > 0) {
+      inputsRef.current[idx - 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (pasted) {
+      onChange(pasted);
+      const focusIdx = Math.min(pasted.length - 1, 5);
+      inputsRef.current[focusIdx]?.focus();
+    }
+  };
+
+  return (
+    <div className="six-digit-row" onPaste={handlePaste} style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '14px 0' }}>
+      {[0, 1, 2, 3, 4, 5].map((idx) => (
+        <input
+          key={idx}
+          ref={(el) => (inputsRef.current[idx] = el)}
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={1}
+          disabled={disabled}
+          value={digits[idx]?.trim() || ''}
+          onChange={(e) => handleChange(e, idx)}
+          onKeyDown={(e) => handleKeyDown(e, idx)}
+          style={{
+            width: 44,
+            height: 50,
+            textAlign: 'center',
+            fontSize: '1.35rem',
+            fontWeight: 700,
+            fontFamily: 'monospace',
+            borderRadius: 8,
+            border: '1px solid var(--line)',
+            background: 'var(--bg2)',
+            color: 'var(--acc)'
+          }}
+          aria-label={`Digit ${idx + 1}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+// 6-digit invitation verification box for account activation
+export function VerifyBox({ email: initial }) {
+  const nav = useNavigate();
+  const toast = useToast();
+  const { session, profile, refresh } = useAuth();
+  const tenant = useTenant();
+
+  const [email, setEmail] = useState(initial || profile?.email || session?.user?.email || '');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const isAuthenticated = Boolean(session?.user);
+
   const verify = async (e) => {
-    e.preventDefault(); setErr(''); setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' });
-    setBusy(false);
-    if (error) setErr(error.message.includes('expired') || error.message.includes('invalid') ? 'That code is wrong or has expired. Request a new one.' : error.message); else { toast('Email verified'); nav('/'); }
+    e.preventDefault();
+    setErr('');
+    setBusy(true);
+
+    try {
+      const cleanCode = code.trim().replace(/\D/g, '');
+      if (cleanCode.length !== 6) {
+        setErr('Please enter all 6 digits of your invitation code.');
+        setBusy(false);
+        return;
+      }
+
+      // If not authenticated, sign in first with credentials
+      if (!isAuthenticated) {
+        if (!email.trim() || !password) {
+          setErr('Please enter your email and password to verify your invitation.');
+          setBusy(false);
+          return;
+        }
+
+        const { error: signErr } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: password
+        });
+
+        if (signErr) {
+          setErr(signErr.message || 'Invalid email or password. Please use your initial credentials.');
+          setBusy(false);
+          return;
+        }
+      }
+
+      // Redeem the 6-digit invitation code
+      await q(supabase.rpc('redeem_gym_invite', { p_code: cleanCode }));
+
+      toast('Account activated successfully! Welcome to your Admin Dashboard.');
+      await refresh();
+      if (tenant?.refresh) await tenant.refresh();
+
+      // Immediate redirect to Admin Dashboard
+      nav('/admin', { replace: true });
+    } catch (error) {
+      const msg = error.message || String(error);
+      if (/expired/i.test(msg)) {
+        setErr('This invitation code has expired. Please contact your Gym Owner for a new invitation.');
+      } else if (/invalid/i.test(msg) || /not found/i.test(msg)) {
+        setErr('Invalid invitation code. Please check the 6 digits and try again.');
+      } else if (/belongs to/i.test(msg)) {
+        setErr(msg);
+      } else {
+        setErr(msg || 'Verification failed. Please try again.');
+      }
+    } finally {
+      setBusy(false);
+    }
   };
-  const resend = async () => {
-    setErr(''); const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
-    if (error) setErr(error.message); else { toast('A new email is on its way'); setCool(60); }
-  };
+
   return (
     <form onSubmit={verify}>
-      {!locked && <F label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />}
-      <F label="6-digit code from the email" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
-      {err && <div className="err" role="alert">{err}</div>}
-      <button className="btn p" disabled={busy || code.length < 6}>{busy ? 'Verifying…' : 'Verify email'}</button>
-      <button type="button" className="btn" disabled={cool > 0 || !email} onClick={resend}>{cool > 0 ? `Resend in ${cool}s` : 'Resend email'}</button>
-      <p className="legend">You can also click the link in the email. Check your spam folder if it does not arrive.</p>
+      {!isAuthenticated && (
+        <>
+          <F
+            label="Email address"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@yourgym.com"
+            autoComplete="email"
+          />
+          <PasswordInput
+            label="Initial Password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Default: Password123!"
+            autoComplete="current-password"
+          />
+        </>
+      )}
+
+      {isAuthenticated && (
+        <p className="mut" style={{ fontSize: '0.88rem', marginBottom: 12 }}>
+          Signed in as <b>{session.user.email}</b>. Enter the 6-digit invitation code provided by your Gym Owner to activate your dashboard.
+        </p>
+      )}
+
+      <label style={{ textAlign: 'center', display: 'block', marginTop: 10 }}>
+        <b>6-Digit Invitation Code</b>
+        <SixDigitInput value={code} onChange={setCode} disabled={busy} />
+      </label>
+
+      {err && <div className="err" role="alert" style={{ margin: '12px 0' }}>{err}</div>}
+
+      <button className="btn p" disabled={busy || code.replace(/\D/g, '').length !== 6} style={{ width: '100%', marginTop: 8 }}>
+        {busy ? 'Activating account…' : 'Activate & Enter Dashboard'}
+      </button>
+
+      <p className="legend" style={{ textAlign: 'center', marginTop: 14 }}>
+        Your 6-digit invitation code was generated when your account was created by the Owner.
+      </p>
     </form>
   );
 }
 
 export function VerifyEmail() {
-  const { session, user, loading } = useAuth(); const [sp] = useSearchParams();
+  const { session, profile, role, loading } = useAuth();
+  const [sp] = useSearchParams();
+
   if (loading) return <Spinner />;
-  if (session && user?.email_confirmed_at) return <Navigate to="/" replace />;
-  return (<Box title="Verify your email" footer={<Link to="/login">Back to sign in</Link>}><VerifyBox email={user?.email || sp.get('email') || ''} locked={!!user?.email} /></Box>);
+  // If already approved admin, redirect to admin
+  if (session && profile?.approval_status === 'approved' && profile?.gym_id) {
+    return <Navigate to={role === 'admin' ? '/admin' : '/'} replace />;
+  }
+
+  return (
+    <Box title="Admin Account Activation" footer={<Link to="/login">Back to sign in</Link>}>
+      <VerifyBox email={session?.user?.email || sp.get('email') || ''} />
+    </Box>
+  );
 }
 
 export function Login() {
@@ -166,9 +343,27 @@ export function Status() {
   if (profile && !profile.gym_id) return <Navigate to="/gym-setup" replace />;
   const s = profile?.approval_status || 'pending';
   const copy = {
-    pending: ['Waiting for approval', 'Your application has been received and is waiting for an admin to approve it. You will get an email when that happens.'],
+    pending: ['Waiting for approval', 'Your application has been received and is waiting for an admin to approve it. Once approved, you can access your dashboard immediately.'],
     rejected: ['Application not approved', 'Your application was not approved.' + (profile?.rejection_reason ? ' Reason: ' + profile.rejection_reason : '')],
     suspended: ['Account suspended', 'Your account is currently suspended. Please contact the gym front desk.'],
-  }[s];
-  return (<Box title={copy[0]}><p className="mut">{copy[1]}</p><div className="row"><button className="btn" onClick={refresh}>Check again</button><button className="btn" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button></div></Box>);
+  }[s] || ['Account status', 'Status: ' + s];
+  return (
+    <Box title={copy[0]}>
+      <p className="mut">{copy[1]}</p>
+      {profile?.requested_role === 'admin' && s === 'pending' && (
+        <div style={{ margin: '14px 0', padding: 14, background: 'var(--bg2)', borderRadius: 8, border: '1px solid var(--line)', textAlign: 'center' }}>
+          <p style={{ margin: '0 0 10px', fontSize: '0.88rem', color: 'var(--fg)' }}>
+            Have a 6-digit invitation code from your Gym Owner?
+          </p>
+          <Link className="btn p sm" to="/verify" style={{ display: 'inline-block' }}>
+            Enter 6-Digit Invitation Code
+          </Link>
+        </div>
+      )}
+      <div className="row" style={{ marginTop: 14, justifyContent: 'space-between' }}>
+        <button className="btn" onClick={refresh}>Check status</button>
+        <button className="btn" onClick={async () => { await signOut(); nav('/login'); }}>Sign out</button>
+      </div>
+    </Box>
+  );
 }

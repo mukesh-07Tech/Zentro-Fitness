@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Eye, EyeOff, MoreHorizontal } from 'lucide-react';
 import { daysAgoStr, todayStr } from '../lib/util';
 
 const T = createContext(() => {});
@@ -38,7 +39,36 @@ export const Page = ({ eyebrow, title, actions, children }) => (
 export const Panel = ({ title, right, children }) => (
   <div className="card panel">{(title || right) && <div className="ph"><h3>{title}</h3>{right}</div>}{children}</div>
 );
-export const Kpi = ({ label, value, sub }) => (<div className="kpi"><b>{value ?? '—'}</b><small>{label}</small>{sub && <em>{sub}</em>}</div>);
+export const Kpi = ({ label, value, sub, to, onClick }) => {
+  const inner = (
+    <>
+      <b>{value ?? '—'}</b>
+      <small>{label}</small>
+      {sub && <em>{sub}</em>}
+    </>
+  );
+  if (to) {
+    return (
+      <Link to={to} className="kpi interactive" style={{ textDecoration: 'none' }}>
+        {inner}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onClick()}
+        className="kpi interactive"
+      >
+        {inner}
+      </div>
+    );
+  }
+  return <div className="kpi">{inner}</div>;
+};
 export const Badge = ({ children, tone }) => <span className={'badge ' + (tone || '')}>{children}</span>;
 export const Progress = ({ value, max }) => <div className="bar" aria-label="progress"><i style={{ width: Math.min(100, max ? (value / max) * 100 : 0) + '%' }} /></div>;
 
@@ -124,5 +154,184 @@ export function PasswordInput({ label, value, onChange, autoComplete, required =
       </span>
       {error && <span className="err">{error}</span>}
     </label>
+  );
+}
+
+export function ActionMenu({ items }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClick = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const activeItems = (items || []).filter(Boolean);
+  if (!activeItems.length) return null;
+
+  return (
+    <div className="action-menu-wrap" ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button
+        type="button"
+        className="action-menu-btn"
+        aria-label="Actions menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(!open);
+        }}
+      >
+        <MoreHorizontal size={18} />
+      </button>
+      {open && (
+        <div className="action-menu-dropdown card" role="menu">
+          {activeItems.map((item, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className={`action-menu-item ${item.danger ? 'danger' : ''}`}
+              role="menuitem"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(false);
+                item.onClick && item.onClick();
+              }}
+            >
+              {item.icon && <span className="action-menu-icon">{item.icon}</span>}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminSuccessModal({ data, onClose }) {
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedPass, setCopiedPass] = useState(false);
+
+  if (!data) return null;
+
+  const copyText = (txt, setFn) => {
+    navigator.clipboard.writeText(txt);
+    setFn(true);
+    setTimeout(() => setFn(false), 2000);
+  };
+
+  const allCreds = `ZENTRO FITNESS - Admin Credentials
+Name: ${data.full_name}
+Email: ${data.email}
+Gym: ${data.gym_name || 'Assigned Gym'}
+Role: Gym Administrator
+Initial Password: ${data.default_password || 'Password123!'}
+6-Digit Invitation Code: ${data.invite_code}
+
+Instructions:
+1. Go to ${window.location.origin}/app/#/login
+2. Sign in with the email and initial password.
+3. Enter the 6-digit invitation code to activate your account.
+4. Set your permanent password.`;
+
+  return (
+    <Modal open={true} onClose={onClose} title="Admin Created Successfully">
+      <div className="admin-success-modal">
+        <div className="success-badge-row">
+          <span className="badge ok">Ready for Activation</span>
+          <span className="mut" style={{ fontSize: '0.8rem' }}>14-Day Code Validity</span>
+        </div>
+
+        <p className="mut" style={{ fontSize: '0.88rem', margin: '8px 0 16px' }}>
+          The administrator account has been created for <b>{data.gym_name || 'your gym'}</b>. Share the credentials below with the admin.
+        </p>
+
+        <div className="creds-card">
+          <div className="creds-grid">
+            <div className="cred-field">
+              <span className="cred-label">Admin Name</span>
+              <span className="cred-value">{data.full_name}</span>
+            </div>
+            <div className="cred-field">
+              <span className="cred-label">Login Email</span>
+              <span className="cred-value">{data.email}</span>
+            </div>
+            <div className="cred-field">
+              <span className="cred-label">Assigned Role</span>
+              <span className="cred-value">Gym Administrator</span>
+            </div>
+            <div className="cred-field">
+              <span className="cred-label">Assigned Gym</span>
+              <span className="cred-value">{data.gym_name || 'Assigned Gym'}</span>
+            </div>
+          </div>
+
+          <div className="cred-highlight-box">
+            <div className="highlight-item">
+              <span className="cred-label">Initial Password</span>
+              <div className="row" style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <code className="cred-code">{data.default_password || 'Password123!'}</code>
+                <button
+                  type="button"
+                  className="btn sm"
+                  style={{ minHeight: 30, padding: '0 8px', fontSize: '0.72rem' }}
+                  onClick={() => copyText(data.default_password || 'Password123!', setCopiedPass)}
+                >
+                  {copiedPass ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+
+            <div className="highlight-item">
+              <span className="cred-label">6-Digit Invitation Code</span>
+              <div className="row" style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <span className="invite-digits">{data.invite_code}</span>
+                <button
+                  type="button"
+                  className="btn sm"
+                  style={{ minHeight: 30, padding: '0 8px', fontSize: '0.72rem' }}
+                  onClick={() => copyText(data.invite_code, setCopiedCode)}
+                >
+                  {copiedCode ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="next-steps-box">
+          <b style={{ fontSize: '0.85rem' }}>Next Steps for the Admin:</b>
+          <ol style={{ margin: '6px 0 0', paddingLeft: 20, fontSize: '0.82rem', color: 'var(--mut)' }}>
+            <li>Sign in using the email and initial password.</li>
+            <li>Enter the 6-digit invitation code to complete account activation.</li>
+            <li>Set a permanent password on first login.</li>
+          </ol>
+        </div>
+
+        <div className="row" style={{ marginTop: 20, justifyContent: 'space-between', gap: 10 }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => copyText(allCreds, setCopiedAll)}
+          >
+            {copiedAll ? '✓ Credentials Copied' : 'Copy All Credentials'}
+          </button>
+          <button type="button" className="btn p" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

@@ -30,8 +30,14 @@ export default function TrainerDashboard() {
   return (
     <Page eyebrow="Trainer" title="Dashboard">
       <Async state={st}>{(d) => (<>
-        <div className="kpis"><Kpi label="Assigned clients" value={d.asg.length} /><Kpi label="Sessions today" value={d.sess.length} sub={`${d.sess.filter((s) => s.status === 'completed').length} completed`} /><Kpi label="Upcoming sessions" value={d.upcoming} />
-          <Feature f="trainers.assignment"><Kpi label="Pending requests" value={d.reqs} /></Feature><Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Clients inside now" value={d.present} /></Feature><Kpi label="Need attention" value={d.attention.length} sub="no check-in in 7 days" /></div>
+        <div className="kpis">
+          <Kpi label="Assigned clients" value={d.asg.length} to="/trainer/clients" />
+          <Kpi label="Sessions today" value={d.sess.length} sub={`${d.sess.filter((s) => s.status === 'completed').length} completed`} to="/trainer/calendar" />
+          <Kpi label="Upcoming sessions" value={d.upcoming} to="/trainer/calendar" />
+          <Feature f="trainers.assignment"><Kpi label="Pending requests" value={d.reqs} to="/trainer/requests" /></Feature>
+          <Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Clients inside now" value={d.present} to="/trainer/attendance" /></Feature>
+          <Kpi label="Need attention" value={d.attention.length} sub="no check-in in 7 days" to="/trainer/clients" />
+        </div>
         <div className="g2">
           <Feature f="management.calendar"><Panel title="Today's sessions"><Table rows={d.sess} empty="No sessions today." cols={[{ label: 'Time', render: (s) => fmtT(s.starts_at) }, { label: 'Client', render: (s) => s.client?.full_name }, { label: 'Status', key: 'status' }]} /></Panel></Feature>
           <Panel title="Clients requiring attention"><Table rowKey="client_id" rows={d.attention} empty="Everyone has trained this week." cols={[{ label: 'Client', render: (a) => <Link to={`/trainer/clients/${a.client_id}`}>{a.client?.full_name}</Link> }]} /></Panel>

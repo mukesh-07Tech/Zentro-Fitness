@@ -36,9 +36,14 @@ export default function AdminDashboard() {
       <PlatformAnnouncements />
       <Async state={ov}>{(o) => (
         <div className="kpis">
-          <Kpi label="Clients" value={o.clients_total} sub={`${o.clients_active} active`} /><Kpi label="Pending clients" value={o.pending_clients} />
-          <Kpi label="Trainers" value={o.trainers_total} sub={`${o.trainers_active} with clients`} /><Kpi label="Pending trainers" value={o.pending_trainers} />
-          <Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Check-ins today" value={o.checkins_today} /></Feature><Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Check-outs today" value={o.checkouts_today} /></Feature><Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Inside now" value={o.present_now} /></Feature><Feature f="clients.memberships"><Kpi label="Expired memberships" value={o.expired_memberships} /></Feature>
+          <Kpi label="Clients" value={o.clients_total} sub={`${o.clients_active} active`} to="/admin/clients" />
+          <Kpi label="Pending clients" value={o.pending_clients} to="/admin/approvals?role=client" />
+          <Kpi label="Trainers" value={o.trainers_total} sub={`${o.trainers_active} with clients`} to="/admin/trainers" />
+          <Kpi label="Pending trainers" value={o.pending_trainers} to="/admin/approvals?role=trainer" />
+          <Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Check-ins today" value={o.checkins_today} to="/admin/attendance" /></Feature>
+          <Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Check-outs today" value={o.checkouts_today} to="/admin/attendance?filter=checked_out" /></Feature>
+          <Feature f={['attendance.history', 'attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Inside now" value={o.present_now} to="/admin/attendance?filter=present" /></Feature>
+          <Feature f="clients.memberships"><Kpi label="Expired memberships" value={o.expired_memberships} to="/admin/clients" /></Feature>
         </div>)}</Async>
       <Async state={data}>{(d) => (<>
         <div className="g2">

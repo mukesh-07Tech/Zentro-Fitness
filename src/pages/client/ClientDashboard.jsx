@@ -41,10 +41,12 @@ export default function ClientDashboard() {
         return (<>
           {d.asg?.status === 'pending_handover' && <div className="box" style={{ borderColor: 'var(--acc)', color: 'var(--fg)' }}>Your trainer change is in progress. Your new trainer starts once the handover is complete.</div>}
           <div className="kpis">
-            <Feature f="clients.memberships"><Kpi label="Membership" value={d.mem?.plan?.name || 'None'} sub={d.mem ? `expires ${fmtD(d.mem.ends_on)}` : <Link to="/client/membership">View plans</Link>} /></Feature>
-            <Feature f="trainers.assignment"><Kpi label="Trainer" value={d.trainer || 'Not assigned'} sub={!d.asg && <Link to="/client/trainer">Find a trainer</Link>} /></Feature>
-            <Feature f={['attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Today" value={open ? 'Inside gym' : d.att.length ? 'Checked out' : 'Not checked in'} sub={open ? `since ${fmtT(open.check_in_at)}` : <Link to="/client/scan">Scan QR</Link>} /></Feature>
-            <Feature f="tracking.weight"><Kpi label="Weight" value={d.weight ? d.weight.weight_kg + ' kg' : '—'} sub={d.weight && fmtD(d.weight.logged_on)} /></Feature><Feature f="tracking.steps"><Kpi label="Steps today" value={d.steps?.toLocaleString('en-IN') ?? '—'} sub={d.tgt ? `goal ${d.tgt.step_goal?.toLocaleString('en-IN')}` : null} /></Feature><Kpi label="Last sleep" value={d.sleep ? hrs(d.sleep.duration_min) : '—'} sub={d.tgt ? `target ${hrs(d.tgt.sleep_target_min)}` : null} />
+            <Feature f="clients.memberships"><Kpi label="Membership" value={d.mem?.plan?.name || 'None'} sub={d.mem ? `expires ${fmtD(d.mem.ends_on)}` : 'View plans'} to="/client/membership" /></Feature>
+            <Feature f="trainers.assignment"><Kpi label="Trainer" value={d.trainer || 'Not assigned'} sub={!d.asg ? 'Find a trainer' : null} to="/client/trainer" /></Feature>
+            <Feature f={['attendance.qr_checkin', 'attendance.qr_checkout']}><Kpi label="Today" value={open ? 'Inside gym' : d.att.length ? 'Checked out' : 'Not checked in'} sub={open ? `since ${fmtT(open.check_in_at)}` : 'Scan QR'} to="/client/scan" /></Feature>
+            <Feature f="tracking.weight"><Kpi label="Weight" value={d.weight ? d.weight.weight_kg + ' kg' : '—'} sub={d.weight && fmtD(d.weight.logged_on)} to="/client/weight" /></Feature>
+            <Feature f="tracking.steps"><Kpi label="Steps today" value={d.steps?.toLocaleString('en-IN') ?? '—'} sub={d.tgt ? `goal ${d.tgt.step_goal?.toLocaleString('en-IN')}` : null} to="/client/steps" /></Feature>
+            <Kpi label="Last sleep" value={d.sleep ? hrs(d.sleep.duration_min) : '—'} sub={d.tgt ? `target ${hrs(d.tgt.sleep_target_min)}` : null} to="/client/sleep" />
           </div>
           {expiring && <div className="box">Your membership ends on {fmtD(d.mem.ends_on)}. Please renew at the front desk.</div>}
           <div className="g2">

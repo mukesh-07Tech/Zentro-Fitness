@@ -13,16 +13,16 @@ export default function HqDashboard() {
     <Page eyebrow="ZENTRO HQ" title="Platform overview" actions={<button className="btn sm" onClick={st.reload}>Refresh</button>}>
       <Async state={st}>{(d) => (<>
         <div className="kpis">
-          <Kpi label="Registered gyms" value={d.gyms.total} sub={`${d.gyms.active} active`} />
-          <Kpi label="Suspended gyms" value={d.gyms.suspended} />
-          <Kpi label="Gyms on trial" value={d.gyms.trial} />
-          <Kpi label="Pending applications" value={d.gyms.pending_applications} sub={d.gyms.pending_applications ? <Link to="/hq/applications">Review</Link> : null} />
-          <Kpi label="Total users" value={d.users.clients + d.users.trainers + d.users.admins} sub={`${d.users.clients} clients · ${d.users.trainers} trainers · ${d.users.admins} admins`} />
-          <Kpi label="Active subscriptions" value={d.subscriptions_by_status.active || 0} />
-          <Kpi label="Expired subscriptions" value={d.subscriptions_by_status.expired || 0} />
-          <Kpi label="Monthly recurring revenue" value={money(d.mrr)} sub="billable subscriptions, trials excluded" />
-          <Kpi label="Annual recurring revenue" value={money(d.arr)} sub="MRR x 12" />
-          <Kpi label="Pending payments" value={money(d.pending_payments.total)} sub={`${d.pending_payments.count} open invoice${d.pending_payments.count === 1 ? '' : 's'}`} />
+          <Kpi label="Registered gyms" value={d.gyms.total} sub={`${d.gyms.active} active`} to="/hq/gyms" />
+          <Kpi label="Suspended gyms" value={d.gyms.suspended} to="/hq/gyms?status=suspended" />
+          <Kpi label="Gyms on trial" value={d.gyms.trial} to="/hq/subscriptions?status=trial" />
+          <Kpi label="Pending applications" value={d.gyms.pending_applications} sub={d.gyms.pending_applications ? <Link to="/hq/applications">Review</Link> : null} to="/hq/applications" />
+          <Kpi label="Total users" value={d.users.clients + d.users.trainers + d.users.admins} sub={`${d.users.clients} clients · ${d.users.trainers} trainers · ${d.users.admins} admins`} to="/hq/users" />
+          <Kpi label="Active subscriptions" value={d.subscriptions_by_status.active || 0} to="/hq/subscriptions?status=active" />
+          <Kpi label="Expired subscriptions" value={d.subscriptions_by_status.expired || 0} to="/hq/subscriptions?status=expired" />
+          <Kpi label="Monthly recurring revenue" value={money(d.mrr)} sub="billable subscriptions, trials excluded" to="/hq/billing" />
+          <Kpi label="Annual recurring revenue" value={money(d.arr)} sub="MRR x 12" to="/hq/billing" />
+          <Kpi label="Pending payments" value={money(d.pending_payments.total)} sub={`${d.pending_payments.count} open invoice${d.pending_payments.count === 1 ? '' : 's'}`} to="/hq/billing" />
         </div>
         <div className="g2">
           <Panel title="Collected revenue (verified payments, net of refunds)"><Chart type="bar" data={d.revenue_series} x="month" keys={[{ k: 'revenue', name: 'Revenue' }]} /></Panel>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, q } from '../../lib/supabase';
-import { Badge, Modal, Page, Panel, Table, useAsync, useToast } from '../../components/ui.jsx';
+import { supabase, q, niceError } from '../../lib/supabase';
+import { ActionMenu, Badge, Modal, Page, Panel, Table, useAsync, useToast } from '../../components/ui.jsx';
 import { StatusBadge } from '../../components/Gate.jsx';
 import { fmtD } from '../../lib/util';
 import { Area, Confirm, Pager, safeTerm, useCanWrite, usePaged, useRpc } from './hq.jsx';
@@ -11,6 +11,7 @@ const subOf = (g) => (Array.isArray(g.subscriptions) ? g.subscriptions[0] : g.su
 export default function HqGyms() {
   const [search, setSearch] = useState(''); const [status, setStatus] = useState(''); const [plan, setPlan] = useState('');
   const [reg, setReg] = useState(false); const [created, setCreated] = useState(null); const [target, setTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const canWrite = useCanWrite('gyms'); const [call, busy] = useRpc(); const toast = useToast();
   const plans = useAsync(() => q(supabase.from('plans').select('id,name,status').neq('status', 'archived').order('display_order')), []);
   const ids = useAsync(() => (plan ? q(supabase.from('subscriptions').select('gym_id').eq('plan_id', plan)).then((r) => r.map((x) => x.gym_id)) : null), [plan]);
@@ -30,13 +31,17 @@ export default function HqGyms() {
     if (r && r !== true) { setCreated({ ...r, email: f.owner_email, name: f.name }); setReg(false); p.reload(); }
   };
   const link = created ? `${location.origin}/app/#/gym-setup` : '';
+  const hasFilters = Boolean(search || status || plan);
+  const resetFilters = () => { setSearch(''); setStatus(''); setPlan(''); };
+
   return (
     <Area area="gyms"><Page eyebrow="ZENTRO HQ" title="Gyms" actions={canWrite && <button className="btn p sm" onClick={() => { setF({ mode: 'trial', billing_cycle: 'monthly' }); setReg(true); }}>Register gym</button>}>
       <Panel>
-        <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-          <input placeholder="Search name, owner email or city" value={search} onChange={(e) => setSearch(e.target.value)} style={{ minWidth: 240 }} />
+        <div className="filter-bar" style={{ marginBottom: 12 }}>
+          <input placeholder="Search name, owner email or city" value={search} onChange={(e) => setSearch(e.target.value)} style={{ minWidth: 220 }} />
           <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option>{['active', 'suspended', 'archived', 'pending'].map((s) => <option key={s}>{s}</option>)}</select>
           <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Plan"><option value="">All plans</option>{(plans.data || []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          {hasFilters && <button type="button" className="btn sm" onClick={resetFilters}>Reset</button>}
         </div>
         {p.error ? <div className="box">{p.error}</div> : (
           <Table rows={p.rows} empty={p.loading ? 'Loading…' : 'No gyms match.'} cols={[
@@ -47,8 +52,19 @@ export default function HqGyms() {
             { label: 'Subscription', render: (g) => (subOf(g) ? <StatusBadge status={subOf(g).status} /> : '—') },
             { label: 'Renews', render: (g) => fmtD(subOf(g)?.current_period_end) },
             { label: 'Registered', render: (g) => fmtD(g.created_at) },
-            { label: '', render: (g) => <span className="row"><Link className="btn sm" to={`/hq/gyms/${g.id}`}>Open</Link>
-              {canWrite && (g.status === 'active' ? <button className="btn sm danger" onClick={() => setTarget({ g, to: 'suspended' })}>Suspend</button> : g.status === 'suspended' ? <button className="btn sm" onClick={() => setTarget({ g, to: 'active' })}>Activate</button> : null)}</span> }]} />)}
+            { label: '', render: (g) => <span className="row" style={{ gap: 6 }}>
+              <Link className="btn sm" to={`/hq/gyms/${g.id}`}>Open</Link>
+              {canWrite && (
+                <ActionMenu
+                  items={[
+                    g.status === 'active'
+                      ? { label: 'Suspend gym', danger: true, onClick: () => setTarget({ g, to: 'suspended' }) }
+                      : { label: 'Activate gym', onClick: () => setTarget({ g, to: 'active' }) },
+                    { label: 'Delete gym', danger: true, onClick: () => setDeleteTarget(g) }
+                  ]}
+                />
+              )}
+            </span> }]} />)}
         <Pager p={p} />
       </Panel>
 
@@ -84,6 +100,28 @@ export default function HqGyms() {
         reason={target?.to === 'suspended' ? 'required' : 'optional'} confirmLabel={target?.to === 'suspended' ? 'Suspend gym' : 'Activate gym'} busy={busy}
         onConfirm={(reason) => call('hq_set_gym_status', { p_gym: target.g.id, p_status: target.to, p_reason: reason || null }, 'Gym updated', () => { setTarget(null); p.reload(); })}>
         <p className="mut">{target?.to === 'suspended' ? 'Every user of this gym is signed out of its data immediately. Nothing is deleted. You can reactivate at any time.' : 'Users of this gym regain access immediately.'}</p>
+      </Confirm>
+      <Confirm
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title={`Permanently delete ${deleteTarget?.name}?`}
+        danger
+        busy={busy}
+        confirmLabel="Delete Gym & All Users"
+        onConfirm={async () => {
+          try {
+            await q(supabase.rpc('hq_delete_gym', { p_gym: deleteTarget.id }));
+            toast(`Gym ${deleteTarget.name} and all its users have been permanently deleted.`);
+            setDeleteTarget(null);
+            p.reload();
+          } catch (e) {
+            toast(niceError(e));
+          }
+        }}
+      >
+        <p className="mut" style={{ color: '#ff8a7e', fontSize: '0.88rem' }}>
+          <b>Caution:</b> This action cannot be undone. All gym data, membership plans, member accounts, trainer accounts, attendance records, and platform records belonging to <b>{deleteTarget?.name}</b> will be permanently removed.
+        </p>
       </Confirm>
     </Page></Area>
   );

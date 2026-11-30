@@ -4,36 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <script src="/runtime-config.js">
-        // Scroll reveal animation (IntersectionObserver)
-        const io = new IntersectionObserver(es => es.forEach(x => {
-            const t = x.target;
-            if (x.isIntersecting) {
-                t.classList.add("in");
-            } else {
-                t.classList.remove("in");
-                t.dataset.d = x.boundingClientRect.top < 0 ? "u" : "d";
-            }
-        }), { rootMargin: "-4% 0px -4% 0px", threshold: 0.05 });
-
-        const rv = () => {
-            const targets = document.querySelectorAll(
-                "section .wrap, .feature-card, .role-card, .step-card, .pricing-card, .faq-item, .hero-grid, .saas-metrics > div"
-            );
-            targets.forEach(el => {
-                if (el.classList.contains("rv")) return;
-                el.classList.add("rv");
-                if (!el.matches("section .wrap")) {
-                    const idx = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
-                    el.style.transitionDelay = (idx % 4) * 70 + "ms";
-                }
-                io.observe(el);
-            });
-        };
-
-        new MutationObserver(rv).observe(document.body, { childList: true, subtree: true });
-        rv();
-    </script>
+    <script src="/runtime-config.js"></script>
     <title>ZENTRO FITNESS — Complete Gym Management SaaS Platform</title>
     <meta name="description"
         content="ZENTRO FITNESS is the all-in-one multi-gym management SaaS platform for fitness centers, gym chains, trainers, and studios. One Platform. Every Gym. Complete Control.">
@@ -1424,25 +1395,25 @@
                                     </svg>
                                     <span>All Branches (3 Active)</span>
                                 </div>
-                                <small style="color:var(--mut);">Today: <b>29 Nov 2026</b></small>
+                                <small style="color:var(--mut);">Today: <b id="mockup-today-date">Today</b></small>
                             </div>
 
                             <div class="mockup-stats-grid">
                                 <div class="mockup-stat">
                                     <small>Active Members</small>
-                                    <b class="acc">1,248</b>
+                                    <b class="acc" id="mockup-active-members">1,248</b>
                                 </div>
                                 <div class="mockup-stat">
                                     <small>Monthly Revenue</small>
-                                    <b>₹3,45,000</b>
+                                    <b id="mockup-revenue">₹3,45,000</b>
                                 </div>
                                 <div class="mockup-stat">
                                     <small>Check-Ins Today</small>
-                                    <b>384</b>
+                                    <b id="mockup-checkins-today">384</b>
                                 </div>
                                 <div class="mockup-stat">
                                     <small>Active Trainers</small>
-                                    <b>18</b>
+                                    <b id="mockup-active-trainers">18</b>
                                 </div>
                             </div>
 
@@ -1465,11 +1436,11 @@
 
                             <div class="mockup-recent">
                                 <div class="mockup-row">
-                                    <span>⚡ QR Check-in · Rahul S.</span>
+                                    <span>• QR Check-in · Rahul S.</span>
                                     <span class="status-pill success">Verified</span>
                                 </div>
                                 <div class="mockup-row">
-                                    <span>💳 Membership Auto-Renewed · Priya M.</span>
+                                    <span>• Membership Auto-Renewed · Priya M.</span>
                                     <span style="color:var(--mut);">Growth Tier</span>
                                 </div>
                             </div>
@@ -2526,6 +2497,13 @@
                     btn.textContent = "Request Live Demo";
                 }
             });
+        }
+
+        // Dynamic Mockup Date
+        const todayDateEl = document.getElementById("mockup-today-date");
+        if (todayDateEl) {
+            const now = new Date();
+            todayDateEl.textContent = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
         }
     
         // Scroll reveal animation (IntersectionObserver)

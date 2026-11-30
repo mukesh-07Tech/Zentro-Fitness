@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase, q } from '../../lib/supabase';
-import { Badge, Modal, Page, Panel, Table, Tabs, useAsync } from '../../components/ui.jsx';
+import { AdminSuccessModal, Badge, Modal, Page, Panel, Table, Tabs, useAsync } from '../../components/ui.jsx';
 import { fmtDT } from '../../lib/util';
 import { Area, Confirm, GymLink, Pager, safeTerm, useCanWrite, usePaged, useRpc } from './hq.jsx';
 
@@ -10,6 +10,7 @@ export default function HqUsers() {
   const [f, setF] = useState({ full_name: '', email: '', phone: '', gym_id: '', password: 'Password123!' });
   const [createBusy, setCreateBusy] = useState(false);
   const [createErr, setCreateErr] = useState('');
+  const [successAdmin, setSuccessAdmin] = useState(null);
   const canWrite = useCanWrite('users'); const [call, busy] = useRpc();
   const gyms = useAsync(() => q(supabase.from('gyms').select('id,name').order('name')), []);
   const p = usePaged((from, to) => {
@@ -27,16 +28,28 @@ export default function HqUsers() {
     setCreateBusy(true);
     setCreateErr('');
     try {
-      await q(supabase.rpc('admin_create_member_user', {
-        p_email: f.email.trim(),
-        p_full_name: f.full_name.trim(),
-        p_role: role,
-        p_phone: f.phone.trim() || null,
-        p_password: f.password || 'Password123!',
-        p_gym_id: f.gym_id,
-      }));
-      setAddOpen(false);
-      p.reload();
+      if (role === 'admin') {
+        const res = await q(supabase.rpc('admin_create_staff_admin', {
+          p_email: f.email.trim(),
+          p_full_name: f.full_name.trim(),
+          p_phone: f.phone.trim() || null,
+          p_gym_id: f.gym_id,
+        }));
+        setAddOpen(false);
+        setSuccessAdmin(res);
+        p.reload();
+      } else {
+        await q(supabase.rpc('admin_create_member_user', {
+          p_email: f.email.trim(),
+          p_full_name: f.full_name.trim(),
+          p_role: role,
+          p_phone: f.phone.trim() || null,
+          p_password: f.password || 'Password123!',
+          p_gym_id: f.gym_id,
+        }));
+        setAddOpen(false);
+        p.reload();
+      }
     } catch (err) {
       setCreateErr(err.message || 'Failed to create user');
     } finally {
@@ -100,6 +113,7 @@ export default function HqUsers() {
         confirmLabel={act?.to === 'suspended' ? 'Deactivate' : 'Activate'}
         onConfirm={(reason) => call('hq_set_account_status', { p_user: act.r.user_id, p_status: act.to, p_reason: reason || null }, 'Account updated', () => { setAct(null); p.reload(); })}>
         <p className="mut">{act?.r.profiles.full_name} ({act?.r.role}) {act?.to === 'suspended' ? 'will lose access immediately. Their data is kept.' : 'will regain access.'}</p></Confirm>
+      {successAdmin && <AdminSuccessModal data={successAdmin} onClose={() => setSuccessAdmin(null)} />}
     </Page></Area>
   );
 }

@@ -35,7 +35,7 @@ const A = {
   HqAnnounce: L(() => import('./pages/hq/HqAnnouncements.jsx')), HqAudit: L(() => import('./pages/hq/HqAudit.jsx')), HqSettings: L(() => import('./pages/hq/HqSettings.jsx')),
 };
 
-const ADMIN = [['/admin', 'Dashboard', Home], ['/admin/approvals', 'Approvals', UserCheck], ['/admin/clients', 'Clients', Users], ['/admin/trainers', 'Trainers', ShieldCheck], ['/admin/plans', 'Memberships', CreditCard], ['/admin/payments', 'Payments', CreditCard], ['/admin/exercises', 'Exercise library', Dumbbell], ['/admin/foods', 'Food database', Salad], ['/admin/attendance', 'Attendance', CalendarCheck], ['/admin/qr', 'QR codes', QrCode], ['/admin/handovers', 'Handovers', ArrowLeftRight], ['/admin/calendar', 'Calendar', Cal], ['/admin/reports', 'Reports', BarChart3], ['/admin/subscription', 'Subscription', Receipt], ['/admin/support', 'Support', LifeBuoy], ['/admin/notifications', 'Notifications', Bell], ['/admin/settings', 'Settings', Cog]];
+const ADMIN = [['/admin', 'Dashboard', Home], ['/admin/approvals', 'Approvals', UserCheck], ['/admin/clients', 'Clients', Users], ['/admin/trainers', 'Trainers', ShieldCheck], ['/admin/admins', 'Staff & Admins', ShieldCheck], ['/admin/plans', 'Memberships', CreditCard], ['/admin/payments', 'Payments', CreditCard], ['/admin/exercises', 'Exercise library', Dumbbell], ['/admin/foods', 'Food database', Salad], ['/admin/attendance', 'Attendance', CalendarCheck], ['/admin/qr', 'QR codes', QrCode], ['/admin/handovers', 'Handovers', ArrowLeftRight], ['/admin/calendar', 'Calendar', Cal], ['/admin/reports', 'Reports', BarChart3], ['/admin/subscription', 'Subscription', Receipt], ['/admin/support', 'Support', LifeBuoy], ['/admin/notifications', 'Notifications', Bell], ['/admin/settings', 'Settings', Cog]];
 
 // FORGE HQ. The 4th item is the platform permission area a staff role needs to see the link (the database enforces it independently).
 const HQ = [['/hq', 'Dashboard', Home, 'analytics'], ['/hq/gyms', 'Gyms', Building2, 'gyms'], ['/hq/applications', 'Applications', UserCheck, 'gyms'], ['/hq/users', 'Users', Users, 'users'],
@@ -115,7 +115,7 @@ export default function App() {
         {R('/register/gym', A.GymSignup)}{R('/gym/signup', A.GymSignup)}{R('/signup', A.GymSignup)}{R('/get-started', A.GymSignup)}
         {R('/pricing', A.Pricing)}{R('/gym-setup', A.GymSetup)}{R('/verify', A.Verify)}{R('/forgot', A.Forgot)}{R('/reset', A.Reset)}{R('/status', A.Status)}
         <Route path="/admin" element={<Guard role="admin"><RoleShell links={ADMIN} quick={QUICK_ADMIN} /></Guard>}>
-          <Route index element={<A.AdminDash />} />{ra('profile', A.Profile)}{ra('qr', A.QrAdmin)}{ra('approvals', A.Approvals)}{ra('clients', A.People, { kind: 'client' })}{ra('clients/:id', A.AdminClient)}{ra('trainers', A.People, { kind: 'trainer' })}
+          <Route index element={<A.AdminDash />} />{ra('profile', A.Profile)}{ra('qr', A.QrAdmin)}{ra('approvals', A.Approvals)}{ra('clients', A.People, { kind: 'client' })}{ra('clients/:id', A.AdminClient)}{ra('trainers', A.People, { kind: 'trainer' })}{ra('admins', A.People, { kind: 'admin' })}
           {ra('plans', A.Plans)}{ra('payments', A.Payments)}{ra('exercises', A.Exercises)}{ra('foods', A.Foods)}{ra('attendance', A.AdminAtt)}{ra('handovers', A.Handovers, { admin: true })}
           {ra('calendar', A.AdminCal)}{ra('reports', A.AdminReports)}{ra('notifications', A.Notifs, { admin: true })}{ra('subscription', A.Subscription)}{ra('support', A.GymSupport)}{ra('settings', A.Settings)}
         </Route>

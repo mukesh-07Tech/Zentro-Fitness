@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { supabase, q } from '../../lib/supabase';
-import { Async, Badge, Kpi, Modal, Page, Panel, Progress, Table, Tabs, useAsync } from '../../components/ui.jsx';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { supabase, q, niceError } from '../../lib/supabase';
+import { Async, Badge, Kpi, Modal, Page, Panel, Progress, Table, Tabs, useAsync, useToast } from '../../components/ui.jsx';
 import { StatusBadge } from '../../components/Gate.jsx';
 import { fmtD, fmtDT, isoFromLocal } from '../../lib/util';
 import { fmtNum, fmtStorage, limitPct, money, STATUS_LABEL } from '../../lib/entitlements';
@@ -40,12 +40,47 @@ export default function HqGymDetail() {
 }
 
 function Overview({ d, reload }) {
+  const nav = useNavigate();
+  const toast = useToast();
   const g = d.gym; const canWrite = useCanWrite('gyms'); const [call, busy] = useRpc();
   const [f, setF] = useState({ name: g.name, logo_url: g.logo_url || '', legal_name: g.legal_name || '', owner_name: g.owner_name || '', owner_email: g.owner_email || '', owner_phone: g.owner_phone || '', address: g.address || '', city: g.city || '', state: g.state || '', postal_code: g.postal_code || '', gst_number: g.gst_number || '', website: g.website || '' });
   const [target, setTarget] = useState(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const handleDeleteGym = async () => {
+    setDeleteBusy(true);
+    try {
+      await q(supabase.rpc('hq_delete_gym', { p_gym: g.id }));
+      toast(`Gym ${g.name} and all associated users have been permanently deleted.`);
+      setDeleteOpen(false);
+      nav('/hq/gyms');
+    } catch (e) {
+      toast(niceError(e));
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
   return (
-    <Panel title="Gym information" right={<span className="row">{canWrite && (g.status === 'active' ? <button className="btn sm danger" onClick={() => setTarget('suspended')}>Suspend gym</button> : g.status === 'suspended' ? <button className="btn sm" onClick={() => setTarget('active')}>Activate gym</button> : null)}</span>}>
+    <Panel
+      title="Gym information"
+      right={
+        <span className="row" style={{ gap: 8 }}>
+          {canWrite && (
+            <>
+              {g.status === 'active' ? (
+                <button className="btn sm danger" onClick={() => setTarget('suspended')}>Suspend gym</button>
+              ) : g.status === 'suspended' ? (
+                <button className="btn sm" onClick={() => setTarget('active')}>Activate gym</button>
+              ) : null}
+              <button className="btn sm danger" onClick={() => setDeleteOpen(true)}>Delete gym</button>
+            </>
+          )}
+        </span>
+      }
+    >
       {g.logo_url && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
           <img src={g.logo_url} alt={g.name} style={{ height: 60, maxWidth: 160, objectFit: 'contain', background: 'var(--bg2)', padding: 6, borderRadius: 6, border: '1px solid var(--line)' }} />
@@ -62,6 +97,19 @@ function Overview({ d, reload }) {
       <Confirm open={!!target} onClose={() => setTarget(null)} title={target === 'suspended' ? `Suspend ${g.name}?` : `Activate ${g.name}?`} danger={target === 'suspended'} reason={target === 'suspended' ? 'required' : 'optional'} busy={busy}
         confirmLabel={target === 'suspended' ? 'Suspend gym' : 'Activate gym'} onConfirm={(r) => call('hq_set_gym_status', { p_gym: g.id, p_status: target, p_reason: r || null }, 'Gym updated', () => { setTarget(null); reload(); })}>
         <p className="mut">{target === 'suspended' ? 'All users of this gym lose access immediately. Nothing is deleted.' : 'Users regain access immediately.'}</p></Confirm>
+      <Confirm
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title={`Permanently delete ${g.name}?`}
+        danger
+        busy={deleteBusy}
+        confirmLabel="Delete Gym & All Users"
+        onConfirm={handleDeleteGym}
+      >
+        <p className="mut" style={{ color: '#ff8a7e', fontSize: '0.9rem' }}>
+          <b>Caution:</b> This action cannot be undone. All gym data, membership plans, member accounts, trainer accounts, attendance records, and platform records belonging to <b>{g.name}</b> will be permanently removed.
+        </p>
+      </Confirm>
     </Panel>
   );
 }
