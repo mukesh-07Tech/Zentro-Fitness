@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { supabase, q, niceError } from '../../lib/supabase';
 import { ActionMenu, AdminSuccessModal, Async, Badge, Modal, Page, Panel, Table, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtD, fmtDT } from '../../lib/util';
@@ -152,8 +153,17 @@ export default function People({ kind }) {
                   {
                     label: 'Actions',
                     render: (p) => (
-                      <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-                        <button className="btn sm" onClick={() => setEdit(p)}>Edit</button>
+                      <div className="table-actions-cell">
+                        <button
+                          type="button"
+                          className="edit-icon-btn"
+                          title={`Edit ${p.full_name}`}
+                          aria-label="Edit"
+                          onClick={() => setEdit(p)}
+                        >
+                          <Pencil size={13} />
+                          <span>Edit</span>
+                        </button>
                         <ActionMenu
                           items={[
                             { label: 'Assign Trainer', onClick: () => setAssign(p) },
@@ -188,8 +198,17 @@ export default function People({ kind }) {
                   {
                     label: 'Actions',
                     render: (p) => (
-                      <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-                        <button className="btn sm" onClick={() => setEdit(p)}>Edit</button>
+                      <div className="table-actions-cell">
+                        <button
+                          type="button"
+                          className="edit-icon-btn"
+                          title={`Edit ${p.full_name}`}
+                          aria-label="Edit"
+                          onClick={() => setEdit(p)}
+                        >
+                          <Pencil size={13} />
+                          <span>Edit</span>
+                        </button>
                         <ActionMenu
                           items={[
                             p.approval_status === 'approved'
@@ -220,8 +239,17 @@ export default function People({ kind }) {
                 {
                   label: 'Actions',
                   render: (p) => (
-                    <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-                      <button className="btn sm" onClick={() => setEdit(p)}>Edit</button>
+                    <div className="table-actions-cell">
+                      <button
+                        type="button"
+                        className="edit-icon-btn"
+                        title={`Edit ${p.full_name}`}
+                        aria-label="Edit"
+                        onClick={() => setEdit(p)}
+                      >
+                        <Pencil size={13} />
+                        <span>Edit</span>
+                      </button>
                       <ActionMenu
                         items={[
                           p.approval_status === 'approved'

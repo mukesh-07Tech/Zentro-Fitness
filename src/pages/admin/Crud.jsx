@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { supabase, q, niceError } from '../../lib/supabase';
 import { ActionMenu, Async, Modal, Page, Panel, SelectAdd, Table, useAsync, useToast } from '../../components/ui.jsx';
 import { toLocalInput, isoFromLocal, upload } from '../../lib/util';
@@ -49,7 +50,27 @@ export default function Crud({ table, title, eyebrow = 'Admin', select = '*', or
   return (
     <Page eyebrow={eyebrow} title={title} actions={<div className="filter-bar"><input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />{search && <button className="btn sm ghost" onClick={() => setSearch('')}>Clear</button>}<button className="btn p sm" onClick={() => open(null)}>Add new</button></div>}>
       {intro && <p className="legend">{intro}</p>}
-      <Panel><Async state={st}>{() => <Table rows={rows} cols={[...cols, { label: '', render: (r) => <ActionMenu items={[{ label: 'Edit', onClick: () => open(r) }, ...(canDelete ? [{ label: 'Delete', danger: true, onClick: () => del(r) }] : [])]} /> }]} />}</Async></Panel>
+      <Panel><Async state={st}>{() => <Table rows={rows} cols={[...cols, { label: '', render: (r) => (
+        <div className="table-actions-cell">
+          <button
+            type="button"
+            className="edit-icon-btn"
+            title="Edit"
+            aria-label="Edit"
+            onClick={() => open(r)}
+          >
+            <Pencil size={13} />
+            <span>Edit</span>
+          </button>
+          {canDelete && (
+            <ActionMenu
+              items={[
+                { label: 'Delete', danger: true, onClick: () => del(r) }
+              ]}
+            />
+          )}
+        </div>
+      ) }]} />}</Async></Panel>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Edit' : 'Add'}>
         {edit && <form onSubmit={save}><div className="fgrid">{fields.map((f) => <label key={f.name} className={f.wide || f.type === 'textarea' || f.type === 'list' ? 'wide' : ''}>{f.label}{f.required && ' *'}{input(f)}</label>)}</div><button className="btn p" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></form>}
       </Modal>

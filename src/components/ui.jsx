@@ -237,12 +237,12 @@ Email: ${data.email}
 Gym: ${data.gym_name || 'Assigned Gym'}
 Role: Gym Administrator
 Initial Password: ${data.default_password || 'Password123!'}
-6-Digit Invitation Code: ${data.invite_code}
+7-Character Invitation Code: ${data.invite_code}
 
 Instructions:
 1. Go to ${window.location.origin}/app/#/login
 2. Sign in with the email and initial password.
-3. Enter the 6-digit invitation code to activate your account.
+3. Enter the 7-character invitation code to activate your account.
 4. Set your permanent password.`;
 
   return (
@@ -294,9 +294,9 @@ Instructions:
             </div>
 
             <div className="highlight-item">
-              <span className="cred-label">6-Digit Invitation Code</span>
+              <span className="cred-label">7-Character Invitation Code</span>
               <div className="row" style={{ alignItems: 'center', gap: 8, marginTop: 4 }}>
-                <span className="invite-digits">{data.invite_code}</span>
+                <span className="invite-digits" style={{ letterSpacing: '0.12em', color: 'var(--acc)' }}>{data.invite_code}</span>
                 <button
                   type="button"
                   className="btn sm"
@@ -312,10 +312,10 @@ Instructions:
 
         <div className="next-steps-box">
           <b style={{ fontSize: '0.85rem' }}>Next Steps for the Admin:</b>
-          <ol style={{ margin: '6px 0 0', paddingLeft: 20, fontSize: '0.82rem', color: 'var(--mut)' }}>
-            <li>Sign in using the email and initial password.</li>
-            <li>Enter the 6-digit invitation code to complete account activation.</li>
-            <li>Set a permanent password on first login.</li>
+          <ol style={{ margin: '6px 0 0', paddingLeft: 20, fontSize: '0.82rem', color: 'var(--mut)', lineHeight: 1.6 }}>
+            <li>Sign in using the email and initial password at <code>{window.location.origin}/app/#/login</code>.</li>
+            <li>Enter the 7-character invitation code to complete account activation.</li>
+            <li>The system will immediately grant Gym Administrator permissions and route to the dashboard.</li>
           </ol>
         </div>
 
@@ -328,6 +328,133 @@ Instructions:
             {copiedAll ? '✓ Credentials Copied' : 'Copy All Credentials'}
           </button>
           <button type="button" className="btn p" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function GymSuccessModal({ data, onClose }) {
+  const [copiedAll, setCopiedAll] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  if (!data) return null;
+
+  const setupUrl = `${window.location.origin}/app/#/gym-setup`;
+  const code = data.invite_code || '';
+  const ownerEmail = data.email || data.owner_email || 'Owner Email';
+
+  const copyText = (txt, setFn) => {
+    navigator.clipboard.writeText(txt);
+    setFn(true);
+    setTimeout(() => setFn(false), 2000);
+  };
+
+  const allInstructions = `ZENTRO FITNESS - Gym Setup & Activation Instructions
+Gym: ${data.name}
+Status: Registered (${data.status === 'trial' ? '14-Day Free Trial' : 'Active Plan'})
+Owner Email: ${ownerEmail}
+
+7-Character Invitation Code: ${code}
+Setup Portal: ${setupUrl}
+
+Next Steps:
+1. Open the setup portal: ${setupUrl}
+2. Sign in with ${ownerEmail}.
+3. Open "I have an invite code" and enter the 7-character code: ${code}
+4. Your gym management dashboard will be activated immediately!`;
+
+  return (
+    <Modal open={true} onClose={onClose} title="Gym Successfully Registered">
+      <div className="admin-success-modal gym-success-modal">
+        {/* Section 1 - Gym Details */}
+        <div className="gym-modal-sec" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 12, marginBottom: 14 }}>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--mut)', fontWeight: 600 }}>1. Gym Details</span>
+            <span className="badge ok">{data.status === 'trial' ? '14-Day Free Trial' : 'Active'}</span>
+          </div>
+          <div className="creds-grid" style={{ marginBottom: 0, paddingBottom: 0 }}>
+            <div className="cred-field">
+              <span className="cred-label">Gym Name</span>
+              <span className="cred-value" style={{ fontWeight: 600, color: 'var(--fg)' }}>{data.name}</span>
+            </div>
+            <div className="cred-field">
+              <span className="cred-label">Owner Email</span>
+              <span className="cred-value">{ownerEmail}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2 - Owner Setup */}
+        <div className="gym-modal-sec" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 14, marginBottom: 14 }}>
+          <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--mut)', fontWeight: 600, marginBottom: 6 }}>
+            2. Owner Setup & 7-Character Code
+          </div>
+          <p className="mut" style={{ fontSize: '0.85rem', margin: '0 0 10px' }}>
+            Provide this 7-character code to the gym owner to complete their account setup:
+          </p>
+          <div className="row" style={{ alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{
+              fontFamily: 'monospace',
+              fontSize: '1.6rem',
+              fontWeight: 800,
+              letterSpacing: '0.15em',
+              background: 'var(--bg3)',
+              color: 'var(--acc)',
+              padding: '6px 16px',
+              borderRadius: 6,
+              border: '1px solid var(--line-light)'
+            }}>
+              {code}
+            </div>
+            <button
+              type="button"
+              className="btn sm"
+              style={{ minHeight: 34 }}
+              onClick={() => copyText(code, setCopiedCode)}
+            >
+              {copiedCode ? 'Copied Code!' : 'Copy Code'}
+            </button>
+            <button
+              type="button"
+              className="btn sm ghost"
+              style={{ minHeight: 34 }}
+              onClick={() => copyText(setupUrl, setCopiedLink)}
+            >
+              {copiedLink ? 'Copied Link!' : 'Copy Setup Link'}
+            </button>
+          </div>
+        </div>
+
+        {/* Section 3 - Next Steps */}
+        <div className="gym-modal-sec" style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--mut)', fontWeight: 600, marginBottom: 6 }}>
+            3. Next Steps & Account Activation
+          </div>
+          <ol style={{ fontSize: '0.84rem', paddingLeft: 18, margin: 0, color: 'var(--mut)', lineHeight: 1.6 }}>
+            <li>Send the 7-character invitation code and setup link to <b>{ownerEmail}</b>.</li>
+            <li>The owner visits <code>{setupUrl}</code>, selects <b>I have an invite code</b>, and submits <b>{code}</b>.</li>
+            <li>The system binds the gym to their account and immediately redirects them into their Gym Admin Dashboard.</li>
+          </ol>
+        </div>
+
+        {/* Action Controls */}
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: 14, borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => copyText(allInstructions, setCopiedAll)}
+          >
+            {copiedAll ? 'Copied All Instructions!' : 'Copy All Instructions'}
+          </button>
+          <button
+            type="button"
+            className="btn p sm"
+            onClick={onClose}
+          >
             Done
           </button>
         </div>

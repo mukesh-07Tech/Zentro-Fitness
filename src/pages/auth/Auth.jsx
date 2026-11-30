@@ -15,79 +15,80 @@ function Box({ title, children, footer }) {
 }
 const F = ({ label, ...p }) => (<label>{label}<input {...p} /></label>);
 
-// Six-digit input with individual boxes, auto-focus, paste support
-function SixDigitInput({ value, onChange, disabled }) {
+// Seven-character alphanumeric input with individual boxes, auto-focus, paste support
+function SevenCharInput({ value, onChange, disabled }) {
   const inputsRef = useRef([]);
-  const digits = (value || '').padEnd(6, ' ').slice(0, 6).split('');
+  const chars = (value || '').toUpperCase().padEnd(7, ' ').slice(0, 7).split('');
 
   const handleChange = (e, idx) => {
-    const val = e.target.value.replace(/\D/g, '');
+    const val = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     if (!val) {
-      const arr = (value || '').split('');
+      const arr = (value || '').toUpperCase().split('');
       arr[idx] = '';
       onChange(arr.join(''));
       return;
     }
     const char = val.slice(-1);
-    const arr = (value || '').padEnd(6, ' ').split('');
+    const arr = (value || '').toUpperCase().padEnd(7, ' ').split('');
     arr[idx] = char;
     const nextVal = arr.join('').trimEnd();
     onChange(nextVal);
-    if (idx < 5 && char) {
+    if (idx < 6 && char) {
       inputsRef.current[idx + 1]?.focus();
     }
   };
 
   const handleKeyDown = (e, idx) => {
-    if (e.key === 'Backspace' && !digits[idx]?.trim() && idx > 0) {
+    if (e.key === 'Backspace' && !chars[idx]?.trim() && idx > 0) {
       inputsRef.current[idx - 1]?.focus();
     }
   };
 
   const handlePaste = (e) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    const pasted = e.clipboardData.getData('text').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 7);
     if (pasted) {
       onChange(pasted);
-      const focusIdx = Math.min(pasted.length - 1, 5);
+      const focusIdx = Math.min(pasted.length - 1, 6);
       inputsRef.current[focusIdx]?.focus();
     }
   };
 
   return (
-    <div className="six-digit-row" onPaste={handlePaste} style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '14px 0' }}>
-      {[0, 1, 2, 3, 4, 5].map((idx) => (
+    <div className="seven-char-row" onPaste={handlePaste} style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '14px 0', flexWrap: 'nowrap' }}>
+      {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
         <input
           key={idx}
           ref={(el) => (inputsRef.current[idx] = el)}
           type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
           maxLength={1}
+          autoCapitalize="characters"
+          spellCheck="false"
+          autoComplete="off"
           disabled={disabled}
-          value={digits[idx]?.trim() || ''}
+          value={chars[idx]?.trim() || ''}
           onChange={(e) => handleChange(e, idx)}
           onKeyDown={(e) => handleKeyDown(e, idx)}
           style={{
-            width: 44,
-            height: 50,
+            width: 40,
+            height: 48,
             textAlign: 'center',
-            fontSize: '1.35rem',
+            fontSize: '1.25rem',
             fontWeight: 700,
             fontFamily: 'monospace',
-            borderRadius: 8,
+            borderRadius: 6,
             border: '1px solid var(--line)',
             background: 'var(--bg2)',
             color: 'var(--acc)'
           }}
-          aria-label={`Digit ${idx + 1}`}
+          aria-label={`Character ${idx + 1}`}
         />
       ))}
     </div>
   );
 }
 
-// 6-digit invitation verification box for account activation
+// 7-character invitation verification box for account activation
 export function VerifyBox({ email: initial }) {
   const nav = useNavigate();
   const toast = useToast();
@@ -108,15 +109,21 @@ export function VerifyBox({ email: initial }) {
     setBusy(true);
 
     try {
-      const cleanCode = code.trim().replace(/\D/g, '');
-      if (cleanCode.length !== 6) {
-        setErr('Please enter all 6 digits of your invitation code.');
+      const cleanCode = code.trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (cleanCode.length !== 7) {
+        setErr('Please enter all 7 characters of your invitation code (e.g., A7K9P2X).');
         setBusy(false);
         return;
       }
 
-      // If not authenticated, sign in first with credentials
-      if (!isAuthenticated) {
+      // Safe session conflict resolution: if current session belongs to another user, sign out cleanly
+      if (session?.user && session.user.email?.toLowerCase() !== email.trim().toLowerCase()) {
+        await supabase.auth.signOut();
+      }
+
+      // If not authenticated, sign in with credentials
+      const { data: { session: activeSession } } = await supabase.auth.getSession();
+      if (!activeSession?.user) {
         if (!email.trim() || !password) {
           setErr('Please enter your email and password to verify your invitation.');
           setBusy(false);
@@ -135,7 +142,7 @@ export function VerifyBox({ email: initial }) {
         }
       }
 
-      // Redeem the 6-digit invitation code
+      // Redeem the 7-character invitation code
       await q(supabase.rpc('redeem_gym_invite', { p_code: cleanCode }));
 
       toast('Account activated successfully! Welcome to your Admin Dashboard.');
@@ -149,8 +156,8 @@ export function VerifyBox({ email: initial }) {
       if (/expired/i.test(msg)) {
         setErr('This invitation code has expired. Please contact your Gym Owner for a new invitation.');
       } else if (/invalid/i.test(msg) || /not found/i.test(msg)) {
-        setErr('Invalid invitation code. Please check the 6 digits and try again.');
-      } else if (/belongs to/i.test(msg)) {
+        setErr('Invalid invitation code. Please check the 7 characters and try again.');
+      } else if (/belongs to|issued for/i.test(msg)) {
         setErr(msg);
       } else {
         setErr(msg || 'Verification failed. Please try again.');
@@ -186,23 +193,23 @@ export function VerifyBox({ email: initial }) {
 
       {isAuthenticated && (
         <p className="mut" style={{ fontSize: '0.88rem', marginBottom: 12 }}>
-          Signed in as <b>{session.user.email}</b>. Enter the 6-digit invitation code provided by your Gym Owner to activate your dashboard.
+          Signed in as <b>{session.user.email}</b>. Enter the 7-character invitation code provided by your Gym Owner to activate your dashboard.
         </p>
       )}
 
       <label style={{ textAlign: 'center', display: 'block', marginTop: 10 }}>
-        <b>6-Digit Invitation Code</b>
-        <SixDigitInput value={code} onChange={setCode} disabled={busy} />
+        <b>7-Character Invitation Code</b>
+        <SevenCharInput value={code} onChange={setCode} disabled={busy} />
       </label>
 
       {err && <div className="err" role="alert" style={{ margin: '12px 0' }}>{err}</div>}
 
-      <button className="btn p" disabled={busy || code.replace(/\D/g, '').length !== 6} style={{ width: '100%', marginTop: 8 }}>
+      <button className="btn p" disabled={busy || code.replace(/[^A-Za-z0-9]/g, '').length !== 7} style={{ width: '100%', marginTop: 8 }}>
         {busy ? 'Activating account…' : 'Activate & Enter Dashboard'}
       </button>
 
       <p className="legend" style={{ textAlign: 'center', marginTop: 14 }}>
-        Your 6-digit invitation code was generated when your account was created by the Owner.
+        Your 7-character invitation code was generated when your account was created by the Owner.
       </p>
     </form>
   );
@@ -353,10 +360,10 @@ export function Status() {
       {profile?.requested_role === 'admin' && s === 'pending' && (
         <div style={{ margin: '14px 0', padding: 14, background: 'var(--bg2)', borderRadius: 8, border: '1px solid var(--line)', textAlign: 'center' }}>
           <p style={{ margin: '0 0 10px', fontSize: '0.88rem', color: 'var(--fg)' }}>
-            Have a 6-digit invitation code from your Gym Owner?
+            Have a 7-character invitation code from your Gym Owner?
           </p>
           <Link className="btn p sm" to="/verify" style={{ display: 'inline-block' }}>
-            Enter 6-Digit Invitation Code
+            Enter 7-Character Invitation Code
           </Link>
         </div>
       )}

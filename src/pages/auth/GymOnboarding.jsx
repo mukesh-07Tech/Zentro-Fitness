@@ -90,7 +90,13 @@ export function GymSetup() {
   };
   const redeem = async (e) => {
     e.preventDefault(); setBusy(true);
-    try { await q(supabase.rpc('redeem_gym_invite', { p_code: code })); toast('Welcome. Your gym is ready.'); await done(); }
+    const cleanCode = code.trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (cleanCode.length !== 7) {
+      toast('Please enter the complete 7-character invitation code (e.g., A7K9P2X).');
+      setBusy(false);
+      return;
+    }
+    try { await q(supabase.rpc('redeem_gym_invite', { p_code: cleanCode })); toast('Welcome. Your gym is ready.'); await done(); }
     catch (x) { toast(niceError(x)); } finally { setBusy(false); }
   };
   if (last?.status === 'pending') return (
@@ -103,9 +109,23 @@ export function GymSetup() {
       {last?.status === 'rejected' && <div className="box bad">Your last application was not approved{last.rejection_reason ? `: ${last.rejection_reason}` : '.'} You can apply again.</div>}
       <Tabs tabs={[['apply', 'Apply for a gym'], ['invite', 'I have an invite code']]} value={tab} onChange={setTab} />
       {tab === 'invite' ? (
-        <form onSubmit={redeem}><F label="Invite code" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck="false" />
-          <p className="mut"><small>Invite codes are tied to the email address you registered with and expire after 14 days.</small></p>
-          <button className="btn p" disabled={busy || !code.trim()}>{busy ? 'Checking…' : 'Join my gym'}</button></form>
+        <form onSubmit={redeem}>
+          <label>
+            7-Character Invitation Code
+            <input
+              required
+              maxLength={7}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())}
+              placeholder="e.g. A7K9P2X"
+              style={{ textTransform: 'uppercase', fontFamily: 'monospace', letterSpacing: '0.15em', fontWeight: 700, fontSize: '1.2rem', padding: '10px 14px' }}
+              autoComplete="off"
+              spellCheck="false"
+            />
+          </label>
+          <p className="mut"><small>Invite codes are exactly 7 alphanumeric characters, bound to your email address, and expire after 14 days.</small></p>
+          <button className="btn p" disabled={busy || code.trim().length !== 7}>{busy ? 'Checking…' : 'Join my gym'}</button>
+        </form>
       ) : (
         <form onSubmit={apply}>
           <div className="fgrid">

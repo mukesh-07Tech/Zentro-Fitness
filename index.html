@@ -1071,6 +1071,14 @@
             }
         }
 
+        @media(prefers-reduced-motion:reduce) {
+            .rv {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+        }
+
         
 
         .nav-drawer-actions {
@@ -1297,6 +1305,29 @@
                 padding: 20px 16px;
             }
         }
+
+        /* Extra-small mobile (320px) */
+        @media (max-width: 360px) {
+            .wrap { padding: 0 10px; }
+            h1 { font-size: 1.9rem; }
+            h2 { font-size: 1.45rem; }
+            .logo-img { max-width: 110px; }
+            section { padding: 56px 0; }
+            .hero-actions .btn { font-size: .82rem; padding: 10px 14px; }
+            .pricing-card { padding: 16px 12px; }
+            .pricing-card h3 { font-size: 1.1rem; }
+            .price-val { font-size: 2rem !important; }
+            .saas-metrics b { font-size: 1.8rem; }
+            .saas-metrics div { padding: 16px 12px; }
+            .mockup-frame { border-radius: 8px; }
+            .mockup-stats-grid { grid-template-columns: 1fr 1fr; }
+            .mockup-stat b { font-size: 1.1rem; }
+            .contact-form { padding: 16px 12px; }
+            .cta-split { gap: 24px; }
+        }
+
+        /* Prevent ALL images from overflowing */
+        img, video, svg { max-width: 100%; height: auto; }
     </style>
 </head>
 
@@ -2428,6 +2459,30 @@
             }
         }
         loadPublicPricing();
+
+        // Fetch real platform metrics from database
+        async function loadPlatformMetrics() {
+            if (!config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) return;
+            try {
+                const res = await fetch(config.SUPABASE_URL + "/rest/v1/rpc/public_platform_metrics", {
+                    headers: {
+                        apikey: config.SUPABASE_ANON_KEY,
+                        Authorization: "Bearer " + config.SUPABASE_ANON_KEY
+                    }
+                });
+                if (!res.ok) return;
+                const d = await res.json();
+                if (!d) return;
+                const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
+                set("mockup-active-members", (d.active_members || 0).toLocaleString("en-IN"));
+                set("mockup-checkins-today", d.checkins_today || 0);
+                set("mockup-active-trainers", d.active_trainers || 0);
+                // Update branch count in mockup
+                const badge = document.querySelector(".mockup-gym-badge span");
+                if (badge && d.gyms_count != null) badge.textContent = "All Branches (" + d.gyms_count + " Active)";
+            } catch (e) { /* keep static fallback */ }
+        }
+        loadPlatformMetrics();
 
         // Contact & Demo Form Submission to Supabase contact_enquiries
         const contactForm = $("#contact-form");

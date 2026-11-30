@@ -139,9 +139,9 @@ function Subscription({ d, plans, reload }) {
   return (<>
     <Panel title="Current subscription" right={<StatusBadge status={s.status} />}>
       <div className="fgrid">{[['Plan', s.plan_name], ['Billing', s.billing_cycle], ['Started', fmtD(s.started_at)], ['Trial ends', fmtD(s.trial_ends_at)], ['Current period', `${fmtD(s.current_period_start)} to ${s.current_period_end ? fmtD(s.current_period_end) : 'no end date'}`],
-        ['Next renewal', s.current_period_end ? fmtD(s.current_period_end) : '—'], ['Auto renew', s.auto_renew ? 'Yes' : 'No'], ['Discount', `${s.discount_pct}%${s.discount_reason ? ` (${s.discount_reason})` : ''}`],
-        ['Grace ends', fmtD(s.grace_ends_at)], ['Scheduled change', s.pending_change_at ? `${s.pending_plan_id ? planName(s.pending_plan_id) : 'Same plan'}${s.pending_cycle ? ` (${s.pending_cycle})` : ''} on ${fmtD(s.pending_change_at)}` : 'None'],
-        ['Cancellation', s.cancel_at_period_end ? 'Ends at period end' : s.cancellation_reason || '—'], ['Features active', s.entitled ? 'Yes' : 'No (restricted to core features)']].map(([k, v]) => <div key={k}><small className="mut">{k}</small><div>{v}</div></div>)}</div>
+      ['Next renewal', s.current_period_end ? fmtD(s.current_period_end) : '—'], ['Auto renew', s.auto_renew ? 'Yes' : 'No'], ['Discount', `${s.discount_pct}%${s.discount_reason ? ` (${s.discount_reason})` : ''}`],
+      ['Grace ends', fmtD(s.grace_ends_at)], ['Scheduled change', s.pending_change_at ? `${s.pending_plan_id ? planName(s.pending_plan_id) : 'Same plan'}${s.pending_cycle ? ` (${s.pending_cycle})` : ''} on ${fmtD(s.pending_change_at)}` : 'None'],
+      ['Cancellation', s.cancel_at_period_end ? 'Ends at period end' : s.cancellation_reason || '—'], ['Features active', s.entitled ? 'Yes' : 'No (restricted to core features)']].map(([k, v]) => <div key={k}><small className="mut">{k}</small><div>{v}</div></div>)}</div>
       {canWrite && (
         <div className="row" style={{ flexWrap: 'wrap', marginTop: 16 }}>
           <button className="btn sm p" onClick={() => open('change', { plan_id: '', cycle: s.billing_cycle, effective: '', reason: '' })}>Change plan</button>
@@ -211,27 +211,31 @@ function FeaturesTab({ d, feats, cats, reload }) {
     <Panel title="Effective features" right={canWrite && d.overrides.length > 0 && <button className="btn sm" onClick={() => setRestore({ all: true })}>Restore all plan defaults</button>}>
       <p className="mut"><small>Order of precedence: platform switch, then gym override, then plan or paid add-on (only while the subscription is in good standing). Core features are always on.</small></p>
       <input placeholder="Filter features" value={search} onChange={(e) => setSearch(e.target.value)} style={{ marginBottom: 8 }} />
-      {cats.map((c) => { const list = rows.filter((f) => f.category_id === c.id); return !list.length ? null : (
-        <div key={c.id} style={{ marginBottom: 14 }}><b>{c.name}</b>
-          <Table rowKey="id" rows={list} cols={[
-            { label: 'Feature', render: (f) => <>{f.name}{!f.is_globally_enabled && <> <Badge tone="bad">off platform-wide</Badge></>}</> },
-            { label: 'Access', render: (f) => (d.features[f.key] ? <Badge tone="ok">Yes: {srcLabel[d.features[f.key]]}</Badge> : <Badge>No</Badge>) },
-            { label: 'Override', render: (f) => { const o = ovBy.get(f.id); return o ? <span>{o.enabled ? 'Enabled' : 'Disabled'}{o.expires_at ? ` until ${fmtD(o.expires_at)}` : ''}<div className="mut"><small>{o.reason}</small></div></span> : <span className="mut">None</span>; } },
-            { label: '', render: (f) => canWrite && f.is_globally_enabled && (
-              <span className="row" style={{ flexWrap: 'wrap' }}>
-                <button className="btn sm" onClick={() => setM({ f, enabled: true, reason: '', starts: '', expires: '' })}>Enable</button>
-                <button className="btn sm" onClick={() => setM({ f, enabled: false, reason: '', starts: '', expires: '' })}>Disable</button>
-                {ovBy.get(f.id) && <button className="btn sm" onClick={() => setM({ f, extend: ovBy.get(f.id), expires: '' })}>Extend</button>}
-                {ovBy.get(f.id) && <button className="btn sm" onClick={() => setRestore({ f })}>Restore default</button>}
-              </span>) }]} /></div>); })}
+      {cats.map((c) => {
+        const list = rows.filter((f) => f.category_id === c.id); return !list.length ? null : (
+          <div key={c.id} style={{ marginBottom: 14 }}><b>{c.name}</b>
+            <Table rowKey="id" rows={list} cols={[
+              { label: 'Feature', render: (f) => <>{f.name}{!f.is_globally_enabled && <> <Badge tone="bad">off platform-wide</Badge></>}</> },
+              { label: 'Access', render: (f) => (d.features[f.key] ? <Badge tone="ok">Yes: {srcLabel[d.features[f.key]]}</Badge> : <Badge>No</Badge>) },
+              { label: 'Override', render: (f) => { const o = ovBy.get(f.id); return o ? <span>{o.enabled ? 'Enabled' : 'Disabled'}{o.expires_at ? ` until ${fmtD(o.expires_at)}` : ''}<div className="mut"><small>{o.reason}</small></div></span> : <span className="mut">None</span>; } },
+              {
+                label: '', render: (f) => canWrite && f.is_globally_enabled && (
+                  <span className="row" style={{ flexWrap: 'wrap' }}>
+                    <button className="btn sm" onClick={() => setM({ f, enabled: true, reason: '', starts: '', expires: '' })}>Enable</button>
+                    <button className="btn sm" onClick={() => setM({ f, enabled: false, reason: '', starts: '', expires: '' })}>Disable</button>
+                    {ovBy.get(f.id) && <button className="btn sm" onClick={() => setM({ f, extend: ovBy.get(f.id), expires: '' })}>Extend</button>}
+                    {ovBy.get(f.id) && <button className="btn sm" onClick={() => setRestore({ f })}>Restore default</button>}
+                  </span>)
+              }]} /></div>);
+      })}
       <Modal open={!!m} onClose={() => setM(null)} title={m?.extend ? `Extend access: ${m.f.name}` : m ? `${m.enabled ? 'Enable' : 'Disable'} ${m.f.name} for this gym` : ''}>
         {m && (m.extend ? (<>
           <label>New expiry (blank = no expiry)<input type="datetime-local" value={m.expires} onChange={(e) => setM({ ...m, expires: e.target.value })} /></label>
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}><button className="btn" onClick={() => setM(null)}>Cancel</button>
             <button className="btn p" disabled={busy} onClick={() => call('hq_extend_feature_override', { p_id: m.extend.id, p_expires: isoFromLocal(m.expires) }, 'Access extended', () => { setM(null); reload(); })}>Extend</button></div></>) : (<>
-          <label>Reason (required)<textarea rows="2" value={m.reason} onChange={(e) => setM({ ...m, reason: e.target.value })} /></label>
-          <div className="fgrid"><label>Starts (blank = now)<input type="datetime-local" value={m.starts} onChange={(e) => setM({ ...m, starts: e.target.value })} /></label><label>Expires (blank = until restored)<input type="datetime-local" value={m.expires} onChange={(e) => setM({ ...m, expires: e.target.value })} /></label></div>
-          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}><button className="btn" onClick={() => setM(null)}>Cancel</button><button className="btn p" disabled={busy || !m.reason.trim()} onClick={apply}>Save override</button></div></>))}
+              <label>Reason (required)<textarea rows="2" value={m.reason} onChange={(e) => setM({ ...m, reason: e.target.value })} /></label>
+              <div className="fgrid"><label>Starts (blank = now)<input type="datetime-local" value={m.starts} onChange={(e) => setM({ ...m, starts: e.target.value })} /></label><label>Expires (blank = until restored)<input type="datetime-local" value={m.expires} onChange={(e) => setM({ ...m, expires: e.target.value })} /></label></div>
+              <div className="row" style={{ justifyContent: 'flex-end', marginTop: 14 }}><button className="btn" onClick={() => setM(null)}>Cancel</button><button className="btn p" disabled={busy || !m.reason.trim()} onClick={apply}>Save override</button></div></>))}
       </Modal>
       <Confirm open={!!restore} onClose={() => setRestore(null)} title={restore?.all ? 'Restore all plan defaults?' : `Restore default for ${restore?.f?.name}?`} confirmLabel="Restore" busy={busy}
         onConfirm={() => call('hq_restore_feature_defaults', { p_gym: d.gym.id, p_feature: restore.all ? null : restore.f.id }, 'Defaults restored', () => { setRestore(null); reload(); })}>
@@ -255,7 +259,7 @@ function LimitsTab({ d, res, reload }) {
     </Panel>
     <Panel title="Gym-specific limits">
       <Table rows={d.limit_overrides} empty="No custom limits. This gym uses its plan limits." cols={[{ label: 'Resource', render: (o) => res.find((r) => r.key === o.resource)?.name || o.resource }, { label: 'Limit', render: (o) => (o.unlimited ? 'Unlimited' : fmtNum(o.limit)) }, { label: 'Reason', key: 'reason' }, { label: 'Expires', render: (o) => (o.expires_at ? fmtD(o.expires_at) : 'Never') },
-        { label: '', render: (o) => canWrite && <button className="btn sm danger" onClick={() => call('hq_revoke_limit_override', { p_id: o.id }, 'Custom limit removed', reload)}>Remove</button> }]} />
+      { label: '', render: (o) => canWrite && <button className="btn sm danger" onClick={() => call('hq_revoke_limit_override', { p_id: o.id }, 'Custom limit removed', reload)}>Remove</button> }]} />
     </Panel>
     <Modal open={!!m} onClose={() => setM(null)} title={m ? `Custom limit: ${m.r.name}` : ''}>
       {m && (<>
@@ -277,7 +281,7 @@ function AddonsTab({ d, addons, reload }) {
   return (<>
     <Panel title="Add-ons" right={canWrite && <button className="btn sm p" disabled={!eligible.length} onClick={() => setM({ addon: eligible[0]?.id, cycle: 'monthly', expires: '', price: '' })}>Add add-on</button>}>
       <Table rows={d.addons} empty="No add-ons." cols={[{ label: 'Add-on', key: 'name' }, { label: 'Status', render: (a) => <Badge tone={a.status === 'active' ? 'ok' : ''}>{a.status}</Badge> }, { label: 'Price', render: (a) => `${money(a.price)} / ${a.cycle === 'annual' ? 'year' : 'month'}` }, { label: 'Expires', render: (a) => (a.expires_at ? fmtD(a.expires_at) : 'No expiry') },
-        { label: '', render: (a) => canWrite && a.status === 'active' && <button className="btn sm danger" onClick={() => setCancel(a)}>Cancel</button> }]} />
+      { label: '', render: (a) => canWrite && a.status === 'active' && <button className="btn sm danger" onClick={() => setCancel(a)}>Cancel</button> }]} />
       {!eligible.length && <p className="mut"><small>No further add-ons are available for this gym&apos;s plan.</small></p>}
     </Panel>
     <Modal open={!!m} onClose={() => setM(null)} title="Add an add-on">
@@ -307,7 +311,7 @@ function BillingTab({ gymId, reload }) {
   const refresh = () => { inv.reload(); pays.reload(); reload(); };
   return (<>
     <Panel title="Invoices"><Table rows={inv.data || []} empty={inv.loading ? 'Loading…' : 'No invoices yet.'} cols={[{ label: 'Number', key: 'number' }, { label: 'Type', key: 'kind' }, { label: 'Total', render: (i) => money(i.total, i.currency) }, { label: 'Status', render: (i) => <Badge tone={i.status === 'paid' ? 'ok' : i.status === 'open' ? 'warn' : ''}>{i.status}</Badge> }, { label: 'Issued', render: (i) => fmtD(i.issued_at) }, { label: 'Due', render: (i) => fmtD(i.due_on) },
-      { label: '', render: (i) => canWrite && i.status === 'open' && <span className="row"><button className="btn sm" onClick={() => setPay({ i, amount: i.total, method: 'bank_transfer', reference: '' })}>Record payment</button><button className="btn sm danger" onClick={() => setVoidI(i)}>Void</button></span> }]} /></Panel>
+    { label: '', render: (i) => canWrite && i.status === 'open' && <span className="row"><button className="btn sm" onClick={() => setPay({ i, amount: i.total, method: 'bank_transfer', reference: '' })}>Record payment</button><button className="btn sm danger" onClick={() => setVoidI(i)}>Void</button></span> }]} /></Panel>
     <Panel title="Payments"><Table rows={pays.data || []} empty={pays.loading ? 'Loading…' : 'No payments yet.'} cols={[{ label: 'Date', render: (p) => fmtDT(p.created_at) }, { label: 'Amount', render: (p) => money(p.amount, p.currency) }, { label: 'Method', render: (p) => p.method }, { label: 'Status', render: (p) => (p.status === 'succeeded' && !p.verified ? 'Unverified' : p.status) }, { label: 'Reference', render: (p) => p.gateway_payment_id || p.gateway_order_id || '—' }]} />
       <p className="mut"><small>Only verified, succeeded payments count as collected revenue. Refunds are recorded in Payments and revenue.</small></p></Panel>
     <Modal open={!!pay} onClose={() => setPay(null)} title={pay ? `Record payment for ${pay.i.number}` : ''}>
@@ -325,6 +329,6 @@ function BillingTab({ gymId, reload }) {
 function HistoryTab({ d, plans }) {
   const nm = (id) => plans.find((p) => p.id === id)?.name;
   return <Panel title="Subscription history (append-only)"><Table rowKey="created_at" rows={d.history} empty="No history." cols={[{ label: 'When', render: (h) => fmtDT(h.created_at) }, { label: 'Event', render: (h) => h.event.replace(/_/g, ' ') },
-    { label: 'Status', render: (h) => (h.from_status || h.to_status ? `${h.from_status || '—'} to ${h.to_status || '—'}` : '—') },
-    { label: 'Details', render: (h) => [h.details?.direction, h.details?.reason, h.details?.days && `${h.details.days} days`, h.details?.invoice && `invoice ${h.details.invoice}`, h.details?.cycle, h.details?.to && nm(h.details.to)].filter(Boolean).join(' · ') || '—' }]} /></Panel>;
+  { label: 'Status', render: (h) => (h.from_status || h.to_status ? `${h.from_status || '—'} to ${h.to_status || '—'}` : '—') },
+  { label: 'Details', render: (h) => [h.details?.direction, h.details?.reason, h.details?.days && `${h.details.days} days`, h.details?.invoice && `invoice ${h.details.invoice}`, h.details?.cycle, h.details?.to && nm(h.details.to)].filter(Boolean).join(' · ') || '—' }]} /></Panel>;
 }

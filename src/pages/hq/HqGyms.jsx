@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase, q, niceError } from '../../lib/supabase';
-import { ActionMenu, Badge, Modal, Page, Panel, Table, useAsync, useToast } from '../../components/ui.jsx';
+import { ActionMenu, Badge, GymSuccessModal, Modal, Page, Panel, Table, useAsync, useToast } from '../../components/ui.jsx';
 import { StatusBadge } from '../../components/Gate.jsx';
 import { fmtD } from '../../lib/util';
 import { Area, Confirm, Pager, safeTerm, useCanWrite, usePaged, useRpc } from './hq.jsx';
@@ -87,15 +87,9 @@ export default function HqGyms() {
           <div className="row" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={() => setReg(false)}>Cancel</button><button className="btn p" disabled={busy}>{busy ? 'Registering…' : 'Register gym'}</button></div>
         </form>
       </Modal>
-      <Modal open={!!created} onClose={() => setCreated(null)} title="Gym registered">
-        {created && (<>
-          <p><b>{created.name}</b> is created. Send the owner these steps:</p>
-          <ol><li>Sign up at <b>{location.origin}/app/#/register/gym</b> using <b>{created.email}</b> and verify the email.</li><li>Sign in, open <b>I have an invite code</b>, and enter:</li></ol>
-          <div className="box" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{created.invite_code}</div>
-          <div className="row" style={{ marginTop: 12 }}><button className="btn sm" onClick={() => navigator.clipboard?.writeText(created.invite_code).then(() => toast('Code copied'))}>Copy code</button><a className="btn sm" href={link}>{link}</a></div>
-          <p className="mut"><small>This code is shown once. Keep it private.</small></p>
-        </>)}
-      </Modal>
+      {created && (
+        <GymSuccessModal data={created} onClose={() => setCreated(null)} />
+      )}
       <Confirm open={!!target} onClose={() => setTarget(null)} title={target?.to === 'suspended' ? `Suspend ${target?.g.name}?` : `Activate ${target?.g.name}?`} danger={target?.to === 'suspended'}
         reason={target?.to === 'suspended' ? 'required' : 'optional'} confirmLabel={target?.to === 'suspended' ? 'Suspend gym' : 'Activate gym'} busy={busy}
         onConfirm={(reason) => call('hq_set_gym_status', { p_gym: target.g.id, p_status: target.to, p_reason: reason || null }, 'Gym updated', () => { setTarget(null); p.reload(); })}>

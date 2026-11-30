@@ -30,7 +30,7 @@ export async function q<T = any>(promise: Promise<{ data: T | null; error: any }
 // Turn database/edge errors into a friendlier message.
 export function niceError(e: any): string {
   const m = (e && (e.message || e.error_description)) || String(e);
-  if (/exclusion constraint/i.test(m)) return 'That time conflicts with another session.';
+  if (/training_sessions.*exclusion|session.*conflict|exclude using gist/i.test(m)) return 'That time conflicts with another scheduled session.';
   if (/feature_unavailable/i.test(m)) return 'That feature is not included in your plan.';
   if (/impact_requires_acknowledgement/i.test(m)) return 'This change removes features or exceeds limits. Review the impact and tick the acknowledgement box.';
   if (/row-level security/i.test(m)) return 'You do not have permission to do that (it may not be included in your plan, or a new trainer must complete the handover first).';
