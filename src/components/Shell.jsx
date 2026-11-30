@@ -113,8 +113,10 @@ export default function Shell({ links, quick }) {
           <div className="grow" />
           <QuickAdd items={quick} /><BellLink /><ProfileMenu />
         </div>
-        <Banners />
-        <Outlet />
+        <div className="main-content">
+          <Banners />
+          <Outlet />
+        </div>
       </div>
     </div>
   );

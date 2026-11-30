@@ -7,10 +7,16 @@ import { PasswordInput, Spinner, useToast } from '../../components/ui.jsx';
 
 function Box({ title, children, footer }) {
   return (
-    <div className="authwrap"><div className="authbox card">
-      <a href="/"><img src="/logo.png" alt="ZENTRO FITNESS" height="40" /></a><h2>{title}</h2>{children}
-      {footer && <div className="mut" style={{ fontSize: '.9rem' }}>{footer}</div>}
-    </div></div>
+    <div className="authwrap">
+      <div className="authbox card">
+        <a href="/" style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: 6 }}>
+          <img src="/logo.png" alt="ZENTRO FITNESS" height="40" style={{ maxWidth: '100%', height: 'auto', maxHeight: 40, objectFit: 'contain' }} />
+        </a>
+        <h2 style={{ textAlign: 'center' }}>{title}</h2>
+        {children}
+        {footer && <div className="mut" style={{ fontSize: '.88rem', textAlign: 'center', overflowWrap: 'anywhere' }}>{footer}</div>}
+      </div>
+    </div>
   );
 }
 const F = ({ label, ...p }) => (<label>{label}<input {...p} /></label>);
@@ -55,7 +61,7 @@ function SevenCharInput({ value, onChange, disabled }) {
   };
 
   return (
-    <div className="seven-char-row" onPaste={handlePaste} style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '14px 0', flexWrap: 'nowrap' }}>
+    <div className="seven-char-row" onPaste={handlePaste} style={{ display: 'flex', gap: 6, justifyContent: 'center', margin: '14px 0', flexWrap: 'nowrap', width: '100%', maxWidth: '100%' }}>
       {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
         <input
           key={idx}
@@ -69,18 +75,7 @@ function SevenCharInput({ value, onChange, disabled }) {
           value={chars[idx]?.trim() || ''}
           onChange={(e) => handleChange(e, idx)}
           onKeyDown={(e) => handleKeyDown(e, idx)}
-          style={{
-            width: 40,
-            height: 48,
-            textAlign: 'center',
-            fontSize: '1.25rem',
-            fontWeight: 700,
-            fontFamily: 'monospace',
-            borderRadius: 6,
-            border: '1px solid var(--line)',
-            background: 'var(--bg2)',
-            color: 'var(--acc)'
-          }}
+          className="seven-char-input"
           aria-label={`Character ${idx + 1}`}
         />
       ))}

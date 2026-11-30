@@ -8,9 +8,16 @@ import PlanComparison from '../../components/PlanComparison.jsx';
 import { VerifyBox } from './Auth.jsx';
 
 const Box = ({ title, children, footer, wide }) => (
-  <div className="authwrap"><div className="authbox card" style={wide ? { maxWidth: 760 } : undefined}>
-    <img src="/logo.png" alt="ZENTRO FITNESS" height="40" /><h2>{title}</h2>{children}{footer && <div className="mut" style={{ marginTop: 14 }}>{footer}</div>}
-  </div></div>
+  <div className="authwrap">
+    <div className="authbox card" style={wide ? { maxWidth: 760 } : undefined}>
+      <a href="/" style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: 6 }}>
+        <img src="/logo.png" alt="ZENTRO FITNESS" height="40" style={{ maxWidth: '100%', height: 'auto', maxHeight: 40, objectFit: 'contain' }} />
+      </a>
+      <h2 style={{ textAlign: 'center' }}>{title}</h2>
+      {children}
+      {footer && <div className="mut" style={{ marginTop: 14, textAlign: 'center', overflowWrap: 'anywhere' }}>{footer}</div>}
+    </div>
+  </div>
 );
 const F = ({ label, ...p }) => (<label>{label}<input {...p} /></label>);
 
